@@ -138,10 +138,21 @@
     .mb.red { background:rgba(242,63,67,.18); color:#fca5a5; border-color:rgba(242,63,67,.45); }
     .lock-row { display:flex; justify-content:space-between; align-items:center; background:#111216; border:1px solid var(--bd); padding:8px 10px; border-radius:10px; font-size:.79rem; }
 
-    .modal-bg { position:fixed; inset:0; z-index:60; background:rgba(0,0,0,.74); display:flex; align-items:center; justify-content:center; padding:14px; }
+    .modal-bg { position:fixed; inset:0; z-index:60; background:rgba(0,0,0,.76); display:flex; align-items:center; justify-content:center; padding:14px; }
     .modal { width:100%; max-width:420px; background:var(--surf); border:1px solid var(--bdg); border-radius:16px; padding:18px; display:flex; flex-direction:column; gap:12px; max-height:92dvh; overflow-y:auto; }
-    .modal h3 { color:var(--gold); font-size:1rem; display:flex; justify-content:space-between; align-items:center; }
+    .modal.wide { max-width:720px; }
+    .modal h3 { color:var(--gold); font-size:1rem; display:flex; justify-content:space-between; align-items:center; gap:8px; }
     .m-acts { display:flex; justify-content:flex-end; gap:8px; margin-top:4px; }
+
+    /* SELETOR DE TELA NATIVO DO APP (SEM BARRA FLUTUANTE) */
+    .pick-audio { display:flex; align-items:center; justify-content:space-between; gap:10px; background:#0f1013; border:1px solid var(--bd); padding:10px 12px; border-radius:10px; font-size:.82rem; cursor:pointer; }
+    .pick-audio input { width:18px; height:18px; accent-color:var(--gold); cursor:pointer; }
+    .pick-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(195px,1fr)); gap:10px; max-height:56dvh; overflow-y:auto; padding-right:4px; }
+    .pick-item { background:var(--card); border:2px solid var(--bd); border-radius:10px; overflow:hidden; cursor:pointer; display:flex; flex-direction:column; transition:.13s; text-align:left; }
+    .pick-item:hover { border-color:var(--gold); transform:translateY(-2px); }
+    .pick-item img { width:100%; aspect-ratio:16/9; object-fit:cover; background:#000; }
+    .pick-cap { padding:7px 9px; font-size:.77rem; font-weight:700; color:var(--head); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:flex; align-items:center; gap:6px; }
+    .pick-tag { font-size:.63rem; background:rgba(245,197,66,.18); color:var(--gold); padding:2px 5px; border-radius:4px; flex-shrink:0; }
 
     @media (max-width:860px) {
       .drawer { position:fixed; top:50px; bottom:0; right:0; width:min(90vw,330px); box-shadow:-12px 0 35px rgba(0,0,0,.75); }
@@ -163,7 +174,7 @@
         <img src="logo.png" alt="Cuzin F.C." onerror="this.style.display='none';this.parentNode.innerHTML='<b style=color:#F5C542;font-size:1.6rem>CFC</b>'" />
       </div>
       <h1>Cuzin F.C. Return</h1>
-      <div class="l-sub">Call de Telas • Câmera • 4K 60fps</div>
+      <div class="l-sub" id="lobbySub">Call de Telas • Câmera • 4K 60fps</div>
       <div class="err-box hidden" id="lobbyErr"></div>
       <div class="l-form">
         <div class="av-picker">
@@ -177,7 +188,7 @@
         <div class="fld"><label>Seu Nickname</label><input id="lNick" maxlength="22" placeholder="Ex: Lucas, Pedro, Japa..." /></div>
         <div class="fld"><label>Sala Fixa</label><input id="lRoom" maxlength="26" value="cuzinfc" placeholder="Nome da sala fixa" /></div>
         <button class="btn-gold" id="btnEnter">Entrar na Call de Telas</button>
-        <button class="btn-dark" id="btnCopyLobby">Copiar Link Fixo da Sala</button>
+        <button class="btn-dark" id="btnCopyLobby">Copiar Link Fixo (Celular / Web)</button>
       </div>
     </div>
   </div>
@@ -245,7 +256,7 @@
           </div>
         </div>
 
-        <!-- FILEIRA INFERIOR (TELAS / PESSOAS) -->
+        <!-- FILEIRA INFERIOR -->
         <div class="strip" id="peopleStrip"></div>
 
         <!-- DOCK INFERIOR -->
@@ -289,12 +300,30 @@
     </div>
   </div>
 
+  <!-- MODAL SELETOR DE TELA DO APP PC (ZERO BARRA FLUTUANTE) -->
+  <div class="modal-bg hidden" id="pickModal">
+    <div class="modal wide">
+      <h3>
+        <span>📺 Escolha o Monitor ou Jogo</span>
+        <span style="display:flex;gap:6px">
+          <button class="fb" id="btnRefPick">🔄 Atualizar</button>
+          <button class="fb" id="btnClosePick">✕</button>
+        </span>
+      </h3>
+      <label class="pick-audio">
+        <span>🔊 <b>Capturar som do PC junto</b> (deixe desmarcado pra zero eco na call do Discord)</span>
+        <input type="checkbox" id="pickAudioChk" />
+      </label>
+      <div class="pick-grid" id="pickGrid"></div>
+    </div>
+  </div>
+
   <!-- MODAL QUALIDADE & CODEC -->
   <div class="modal-bg hidden" id="qualModal">
     <div class="modal">
       <h3>⚙️ Qualidade, Codec e Otimização <button class="fb" id="btnCloseQual">✕</button></h3>
       <div class="fld">
-        <label>Resolução (Máxima suportada pelo monitor/câmera)</label>
+        <label>Resolução</label>
         <select id="selRes">
           <option value="2160">4K Ultra HD (3840x2160)</option>
           <option value="1440">2K Quad HD (2560x1440)</option>
@@ -316,7 +345,7 @@
           <option value="h264" selected>H.264 (NVENC — Estável e rápido)</option>
           <option value="av1">AV1 (RTX 40/50 — Qualidade máxima)</option>
           <option value="vp9">VP9 (Alta qualidade / mais CPU)</option>
-          <option value="auto">Automático do navegador</option>
+          <option value="auto">Automático</option>
         </select>
       </div>
       <div class="fld">
@@ -365,6 +394,8 @@
   </div>
 
   <script>
+    const WEB_URL = "https://lucasdvkjk.github.io/Cuzin-FC-telas/";
+    const IS_APP = !!(window.electronAPI && window.electronAPI.isElectron);
     const ICE = {
       iceServers: [
         { urls:"stun:stun.l.google.com:19302" },
@@ -381,13 +412,14 @@
       { name:"🔍 Nítido", css:"contrast(1.18) saturate(1.12)" },
       { name:"🔥 Vibrante", css:"brightness(1.08) contrast(1.14) saturate(1.32)" }
     ];
-    const CAN_SHARE = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
+    const CAN_SHARE = IS_APP || !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
     const CAN_CAM = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
     const cleanSlug = (s) => (s || "cuzinfc").toLowerCase().trim().replace(/[^a-z0-9-_]/g, "") || "cuzinfc";
     const fmtSize = (b) => b >= 1073741824 ? (b / 1073741824).toFixed(2) + " GB" : b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : (b / 1024).toFixed(0) + " KB";
 
+    if (IS_APP) $("lobbySub").textContent = "App PC Nativo • Zero Barra • 4K 60fps";
     if (!CAN_SHARE) $("btnShare").classList.add("hidden");
     if (!CAN_CAM) $("btnCam").classList.add("hidden");
     if (!CAN_SHARE && CAN_CAM) $("btnCam").classList.add("live");
@@ -398,7 +430,7 @@
     let nodePeer = null, anchorPeer = null, anchorConn = null, isAnchor = false;
     let retryT = null, connT = null, wakeLock = null, bgWorker = null;
 
-    // Anti-throttle em segundo plano (Alt+Tab)
+    // Anti-throttle em segundo plano
     let keepAliveCtx = null, keepAliveOsc = null;
     function setBgPriorityLock(on) {
       try {
@@ -433,7 +465,7 @@
     const anchorMem = new Map(), roleMap = new Map(), bannedIds = new Set();
     let leaderId = null, roomLocked = false, roster = [], myRole = "member", lastRosterSig = "";
 
-    // Estado das transmissões (tela ou câmera)
+    // Estado das transmissões
     let localStream = null, isSharing = false, shareKind = null, camFacing = "environment";
     let showLocalPreview = false, focusedId = null, focusStatsT = null;
     const outViewers = new Map(), watches = new Map(), pausedIds = new Set();
@@ -464,6 +496,49 @@
 
     // Arquivos P2P
     const myFiles = new Map(); let fileOffers = [], unreadFiles = 0;
+
+    /* ===== SELETOR NATIVO DO APP PC (ELECTRON) ===== */
+    let pickResolve = null;
+    async function populateElectronSources() {
+      const grid = $("pickGrid");
+      grid.innerHTML = '<div style="color:var(--mut);font-size:.82rem">Carregando monitores e jogos...</div>';
+      const sources = await window.electronAPI.getSources();
+      grid.innerHTML = "";
+      sources.forEach((s) => {
+        const card = document.createElement("button");
+        card.className = "pick-item";
+        card.innerHTML = `<img src="${s.thumb}" alt="" /><div class="pick-cap"><span class="pick-tag">${s.kind === "screen" ? "TELA" : "JANELA"}</span><span>${esc(s.name)}</span></div>`;
+        card.onclick = () => {
+          $("pickModal").classList.add("hidden");
+          if (pickResolve) { const r = pickResolve; pickResolve = null; r({ id:s.id, withAudio:$("pickAudioChk").checked }); }
+        };
+        grid.appendChild(card);
+      });
+    }
+    function openElectronPicker() {
+      return new Promise((resolve) => {
+        pickResolve = resolve;
+        $("pickModal").classList.remove("hidden");
+        populateElectronSources();
+      });
+    }
+    function cancelElectronPicker() {
+      $("pickModal").classList.add("hidden");
+      if (pickResolve) { const r = pickResolve; pickResolve = null; r(null); }
+    }
+    $("btnClosePick").onclick = cancelElectronPicker;
+    $("btnRefPick").onclick = populateElectronSources;
+
+    async function requestDisplayStream() {
+      const opts = captureOpts();
+      if (IS_APP) {
+        const pick = await openElectronPicker();
+        if (!pick) return null;
+        await window.electronAPI.selectSource(pick.id, pick.withAudio);
+        if (!pick.withAudio) opts.audio = false;
+      }
+      return await navigator.mediaDevices.getDisplayMedia(opts);
+    }
 
     /* ===== FOTO DE PERFIL ===== */
     function renderAvContent(el, nick, av) {
@@ -526,16 +601,10 @@
     async function getCameraStream(facing) {
       const [w, h] = RES[$("selRes").value], f = parseInt($("selFps").value, 10);
       try {
-        return await navigator.mediaDevices.getUserMedia({
-          video: { facingMode:{ ideal:facing }, width:{ ideal:w }, height:{ ideal:h }, frameRate:{ ideal:f } },
-          audio: false
-        });
+        return await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:facing }, width:{ ideal:w }, height:{ ideal:h }, frameRate:{ ideal:f } }, audio:false });
       } catch (e) {
-        try {
-          return await navigator.mediaDevices.getUserMedia({ video:{ facingMode:facing }, audio:false });
-        } catch (e2) {
-          return await navigator.mediaDevices.getUserMedia({ video:true, audio:false });
-        }
+        try { return await navigator.mediaDevices.getUserMedia({ video:{ facingMode:facing }, audio:false }); }
+        catch (e2) { return await navigator.mediaDevices.getUserMedia({ video:true, audio:false }); }
       }
     }
 
@@ -547,10 +616,8 @@
     }
 
     function boostSdp(sdp, bps, prefCodec) {
-      const maxK = Math.round(bps / 1000);
-      const startK = Math.min(3500, Math.max(1200, Math.round(maxK * 0.35)));
+      const maxK = Math.round(bps / 1000), startK = Math.min(3500, Math.max(1200, Math.round(maxK * 0.35)));
       let out = sdp.replace(/a=fmtp:111 (.*)\r\n/g, (m, p) => p.includes("stereo=1") ? m : `a=fmtp:111 ${p};stereo=1;sprop-stereo=1;maxaveragebitrate=192000;useinbandfec=1\r\n`);
-
       const lines = out.split("\r\n");
       let vIdx = -1, inV = false;
       const ptCodec = new Map(), rtxMap = new Map();
@@ -568,16 +635,12 @@
           lines[i] = `${l};x-google-start-bitrate=${startK};x-google-max-bitrate=${maxK}`;
         }
       }
-
       if (vIdx !== -1 && prefCodec && prefCodec !== "auto") {
         const parts = lines[vIdx].split(" "), header = parts.slice(0, 3), pts = parts.slice(3);
         const primary = pts.filter((pt) => ptCodec.get(pt) === prefCodec);
         if (primary.length) {
           const ordered = [];
-          primary.forEach((pt) => {
-            ordered.push(pt);
-            pts.forEach((r) => { if (rtxMap.get(r) === pt) ordered.push(r); });
-          });
+          primary.forEach((pt) => { ordered.push(pt); pts.forEach((r) => { if (rtxMap.get(r) === pt) ordered.push(r); }); });
           const used = new Set(ordered);
           pts.forEach((pt) => { if (!used.has(pt)) ordered.push(pt); });
           lines[vIdx] = [...header, ...ordered].join(" ");
@@ -611,14 +674,14 @@
     /* ===== SALA FIXA + LÍDER & CARGOS ===== */
     function enterRoom() {
       if (typeof Peer === "undefined") {
-        $("lobbyErr").textContent = "PeerJS bloqueado pelo navegador/adblock — desativa o escudo do Brave e dá F5";
+        $("lobbyErr").textContent = "Sem internet ou PeerJS bloqueado — confere a conexão e tenta de novo";
         $("lobbyErr").classList.remove("hidden"); return;
       }
       $("lobbyErr").classList.add("hidden");
       myNick = $("lNick").value.trim() || ("Player-" + Math.floor(100 + Math.random() * 899));
       localStorage.setItem("cfc_call_nick", myNick);
       roomSlug = cleanSlug($("lRoom").value);
-      window.location.hash = "sala=" + roomSlug;
+      if (location.protocol !== "file:") window.location.hash = "sala=" + roomSlug;
 
       refreshMyAvUI();
       $("roomTitle").textContent = roomSlug === "cuzinfc" ? "Cuzin F.C. Return" : "Sala: " + roomSlug;
@@ -839,7 +902,9 @@
       if (!CAN_SHARE) return;
       if (isSharing) stopShare();
       try {
-        localStream = await navigator.mediaDevices.getDisplayMedia(captureOpts());
+        const st = await requestDisplayStream();
+        if (!st) return;
+        localStream = st;
         const vt = localStream.getVideoTracks()[0];
         if (vt && "contentHint" in vt) vt.contentHint = $("selHint").value;
         isSharing = true; shareKind = "screen"; showLocalPreview = false;
@@ -863,15 +928,12 @@
         updateShareButtons();
         pushPresence(false); renderStrip(); refreshFocusStage();
         vt.onended = stopShare;
-      } catch (e) {
-        alert("Não foi possível abrir a câmera — confere a permissão no navegador");
-      }
+      } catch (e) { alert("Não foi possível abrir a câmera — confere a permissão"); }
     }
 
     async function flipCamera() {
       if (!isSharing || shareKind !== "camera") return;
       camFacing = camFacing === "environment" ? "user" : "environment";
-      // Libera a lente atual primeiro (obrigatório em muitos celulares Android)
       if (localStream) localStream.getTracks().forEach((t) => { t.onended = null; t.stop(); });
       try {
         const ns = await getCameraStream(camFacing);
@@ -880,21 +942,18 @@
         localStream = ns;
         for (const [, v] of outViewers) {
           const pc = v.call?.peerConnection; if (!pc) continue;
-          const vs = findVideoSender(pc);
-          if (vs && nvt) await vs.replaceTrack(nvt);
+          const vs = findVideoSender(pc); if (vs && nvt) await vs.replaceTrack(nvt);
           await tuneSender(pc);
         }
-        nvt.onended = stopShare;
-        refreshFocusStage(); renderStrip();
-      } catch (e) {
-        stopShare();
-      }
+        nvt.onended = stopShare; refreshFocusStage(); renderStrip();
+      } catch (e) { stopShare(); }
     }
 
     async function switchSource() {
       if (!isSharing || shareKind !== "screen" || !localStream) return;
       try {
-        const ns = await navigator.mediaDevices.getDisplayMedia(captureOpts());
+        const ns = await requestDisplayStream();
+        if (!ns) return;
         const nvt = ns.getVideoTracks()[0], nat = ns.getAudioTracks()[0] || null;
         if (nvt && "contentHint" in nvt) nvt.contentHint = $("selHint").value;
         const old = localStream, hadA = old.getAudioTracks().length > 0;
@@ -1025,7 +1084,7 @@
         $("emptyMsg").innerHTML = waiting
           ? `<b>Conectando em ${esc(label.split(" • ")[0])}...</b><br>Recebendo primeiro quadro`
           : isSharing
-            ? `<b>Transmitindo ao vivo em ${esc(qLabel())} (${outViewers.size} vendo)</b><br>Prévia desligada pra economizar CPU/GPU — clique em <b>👁️ Prévia</b> embaixo se quiser ver`
+            ? `<b>Transmitindo ao vivo em ${esc(qLabel())} (${outViewers.size} vendo)</b><br>Prévia desligada pra poupar CPU/GPU — clique em <b>👁️ Prévia</b> embaixo se quiser ver`
             : `<b>Tela Principal</b><br>Clique em <b>Compartilhar Tela</b>, <b>Câmera</b> ou clique em alguém <b>AO VIVO</b> na fileira de baixo`;
         return;
       }
@@ -1282,7 +1341,8 @@
 
     async function copyLink(btn) {
       const slug = cleanSlug($("app").classList.contains("hidden") ? $("lRoom").value : roomSlug);
-      const url = window.location.href.split("#")[0] + "#sala=" + slug;
+      const base = location.protocol === "file:" ? WEB_URL : window.location.href.split("#")[0];
+      const url = base + "#sala=" + slug;
       try { await navigator.clipboard.writeText(url); } catch (e) { prompt("Link fixo:", url); return; }
       const o = btn.innerHTML; btn.textContent = "✓ Copiado"; setTimeout(() => (btn.innerHTML = o), 1500);
     }
@@ -1389,7 +1449,7 @@
       else if (k === "+" || k === "=") setZoom(zState.s + 0.25);
       else if (k === "-") setZoom(zState.s - 0.25);
       else if (k === "0") setZoom(1);
-      else if (k === "escape") { $("qualModal").classList.add("hidden"); $("profModal").classList.add("hidden"); $("drawer").classList.add("hidden"); }
+      else if (k === "escape") { cancelElectronPicker(); $("qualModal").classList.add("hidden"); $("profModal").classList.add("hidden"); $("drawer").classList.add("hidden"); }
     });
 
     window.addEventListener("load", () => {
