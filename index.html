@@ -129,4 +129,1031 @@
     .mb { flex:1; min-width:72px; padding:5px 6px; font-size:.7rem; font-weight:700; border-radius:6px; background:var(--inp); color:var(--txt); border:1px solid var(--bd); }
     .mb:hover { border-color:var(--gold); color:var(--gold); }
     .mb.red { background:rgba(242,63,67,.18); color:#fca5a5; border-color:rgba(242,63,67,.45); }
-    .lock-row { display:flex; justify-content:space-between; align-items:center; background:#111216
+    .lock-row { display:flex; justify-content:space-between; align-items:center; background:#111216; border:1px solid var(--bd); padding:8px 10px; border-radius:10px; font-size:.79rem; }
+
+    .modal-bg { position:fixed; inset:0; z-index:60; background:rgba(0,0,0,.74); display:flex; align-items:center; justify-content:center; padding:14px; }
+    .modal { width:100%; max-width:420px; background:var(--surf); border:1px solid var(--bdg); border-radius:16px; padding:18px; display:flex; flex-direction:column; gap:12px; max-height:92dvh; overflow-y:auto; }
+    .modal h3 { color:var(--gold); font-size:1rem; display:flex; justify-content:space-between; align-items:center; }
+    .m-acts { display:flex; justify-content:flex-end; gap:8px; margin-top:4px; }
+
+    @media (max-width:860px) {
+      .drawer { position:fixed; top:50px; bottom:0; right:0; width:min(90vw,330px); box-shadow:-12px 0 35px rgba(0,0,0,.75); }
+      .main-wrap { padding:8px 8px 4px; }
+      .strip { height:124px; padding:6px 8px; }
+      .p-card { width:162px; min-width:152px; }
+      .dock { padding:6px 8px 9px; gap:6px; }
+      .d-btn { height:36px; padding:0 10px; font-size:.76rem; }
+      .hide-mob { display:none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TELA INICIAL -->
+  <div id="lobby">
+    <div class="l-card">
+      <div class="l-logo">
+        <img src="logo.png" alt="Cuzin F.C." onerror="this.style.display='none';this.parentNode.innerHTML='<b style=color:#F5C542;font-size:1.7rem>CFC</b>'" />
+      </div>
+      <h1>Cuzin F.C. Return</h1>
+      <div class="l-sub">Call de Telas • 4K 60fps • Anti-Drop Alt+Tab</div>
+      <div class="err-box hidden" id="lobbyErr"></div>
+      <div class="l-form">
+        <div class="fld"><label>Seu Nickname</label><input id="lNick" maxlength="22" placeholder="Ex: Lucas, Pedro, Japa..." /></div>
+        <div class="fld"><label>Sala Fixa</label><input id="lRoom" maxlength="26" value="cuzinfc" placeholder="Nome da sala fixa" /></div>
+        <button class="btn-gold" id="btnEnter">Entrar na Call de Telas</button>
+        <button class="btn-dark" id="btnCopyLobby">Copiar Link Fixo da Sala</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CALL DE TELAS -->
+  <div id="app" class="hidden">
+    <header>
+      <div class="h-left">
+        <div class="h-logo"><img src="logo.png" alt="CFC" onerror="this.remove();this.parentNode.textContent='CFC'" /></div>
+        <div class="h-title">
+          <b id="roomTitle">Cuzin F.C. Return</b>
+          <div class="h-sub"><span class="dot" id="connDot"></span><span id="connTxt">Conectando...</span></div>
+        </div>
+      </div>
+      <div class="h-right">
+        <button class="pill gold hide-mob" id="btnMyNick" title="Clique para mudar o nick">Nick</button>
+        <button class="pill" id="btnCopyTop">🔗 <span class="hide-mob">Link Fixo</span></button>
+        <button class="pill" id="btnDrawerFiles">📦 <span class="hide-mob">Arquivos</span> <span class="badge-cnt hidden" id="filesBadge">0</span></button>
+        <button class="pill" id="btnDrawerMem">👑 <span id="onlineCnt">1</span></button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <div class="stage-col">
+        <!-- TELA PRINCIPAL -->
+        <div class="main-wrap">
+          <div class="focus-box" id="focusBox">
+            <div class="focus-top hidden" id="focusTop">
+              <div class="f-chip gold" id="focusUser">Tela Principal</div>
+              <div class="f-chip" id="focusMetrics">--</div>
+            </div>
+
+            <div class="focus-vp" id="focusVp">
+              <div class="focus-empty" id="focusEmpty">
+                <img src="logo.png" alt="CFC" onerror="this.style.display='none'" />
+                <p id="emptyMsg"><b>Tela Principal</b><br>Clique em <b>Compartilhar Tela</b> lá embaixo ou clique em alguém <b>AO VIVO</b> na fileira de baixo</p>
+              </div>
+              <div class="unlock-ov hidden" id="focusUnlock"><button class="btn-gold">🔊 Liberar Som da Tela</button></div>
+              <video id="focusVideo" class="hidden" autoplay playsinline></video>
+            </div>
+
+            <div class="focus-bar hidden" id="focusBar">
+              <div class="fg">
+                <button class="fb" id="fMute">🔊 Som</button>
+                <input type="range" id="fVol" min="0" max="1" step="0.05" value="1" />
+                <button class="fb" id="fBoost" title="Aumenta o som da live até 200%">200%</button>
+                <button class="fb" id="zOut">-</button>
+                <button class="fb" id="zRst">100%</button>
+                <button class="fb" id="zIn">+</button>
+              </div>
+              <div class="fg">
+                <button class="fb" id="fFilter" title="Clarear jogos escuros">🎨 Normal</button>
+                <button class="fb" id="fShot" title="Salvar print PNG da tela">📸 Print</button>
+                <button class="fb" id="fFit">Ajustar</button>
+                <button class="fb" id="fCinema">Cinema</button>
+                <button class="fb" id="fPip">Flutuante</button>
+                <button class="fb" id="fFull">Tela Cheia</button>
+                <button class="fb red" id="fStop">Parar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- FILEIRA INFERIOR (TELAS / PESSOAS) -->
+        <div class="strip" id="peopleStrip"></div>
+
+        <!-- DOCK INFERIOR -->
+        <div class="dock">
+          <button class="d-btn live" id="btnShare">📺 Compartilhar Tela</button>
+          <button class="d-btn hidden" id="btnSwitch">🔄 Trocar Janela</button>
+          <button class="d-btn hidden" id="btnPreview">👁️ Prévia: OFF</button>
+          <button class="d-btn" id="btnQual">⚙️ 1080p 60fps • H264</button>
+          <button class="d-btn" id="btnFilesDock">📦 Arquivos</button>
+          <button class="d-btn red" id="btnLeave">🚪 Sair</button>
+        </div>
+      </div>
+
+      <!-- GAVETA LATERAL (ARQUIVOS P2P / CARGOS) -->
+      <aside class="drawer hidden" id="drawer">
+        <div class="dr-tabs">
+          <button class="dr-tab active" id="tabFiles">📦 Arquivos P2P</button>
+          <button class="dr-tab" id="tabMem">👑 Galera &amp; Cargos</button>
+          <button class="dr-tab" id="btnCloseDrawer" style="flex:0 0 40px">✕</button>
+        </div>
+
+        <div class="dr-body" id="paneFiles">
+          <input type="file" id="fileInput" class="hidden" multiple />
+          <div class="drop-zone" id="dropZone">
+            <b>+ Enviar Arquivo Grande (P2P)</b>
+            <span>Arrasta ou clica aqui — sem limite de tamanho e sem travar a live</span>
+          </div>
+          <div id="filesList" style="display:flex;flex-direction:column;gap:8px"></div>
+        </div>
+
+        <div class="dr-body hidden" id="paneMem">
+          <div class="lock-row hidden" id="lockRow">
+            <span>🔒 Trancar sala</span>
+            <button class="fb" id="btnLockRoom">🔓 Aberta</button>
+          </div>
+          <div id="memList" style="display:flex;flex-direction:column;gap:8px"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- MODAL QUALIDADE & CODEC -->
+  <div class="modal-bg hidden" id="qualModal">
+    <div class="modal">
+      <h3>⚙️ Qualidade, Codec e Otimização <button class="fb" id="btnCloseQual">✕</button></h3>
+      <div class="fld">
+        <label>Resolução</label>
+        <select id="selRes">
+          <option value="2160">4K Ultra HD (3840x2160)</option>
+          <option value="1440">2K Quad HD (2560x1440)</option>
+          <option value="1080" selected>1080p Full HD (1920x1080)</option>
+          <option value="720">720p HD (1280x720)</option>
+          <option value="480">480p Leve (854x480)</option>
+        </select>
+      </div>
+      <div class="fld">
+        <label>Taxa de Quadros (FPS)</label>
+        <select id="selFps">
+          <option value="60" selected>60 FPS Travado</option>
+          <option value="30">30 FPS Estável</option>
+        </select>
+      </div>
+      <div class="fld">
+        <label>Codec de Vídeo (Hardware GPU)</label>
+        <select id="selCodec">
+          <option value="h264" selected>H.264 (NVENC — Melhor pro Alt+Tab e 60 FPS)</option>
+          <option value="av1">AV1 (RTX 40/50 — Qualidade máxima leve)</option>
+          <option value="vp9">VP9 (Qualidade alta / mais CPU)</option>
+          <option value="auto">Automático do navegador</option>
+        </select>
+      </div>
+      <div class="fld">
+        <label>Bitrate Máximo</label>
+        <select id="selBit">
+          <option value="auto" selected>Automático (Recomendado)</option>
+          <option value="30000000">30 Mbps (4K Extremo)</option>
+          <option value="20000000">20 Mbps (2K / 4K Alto)</option>
+          <option value="12000000">12 Mbps (1080p Máximo)</option>
+          <option value="6000000">6 Mbps (Equilibrado)</option>
+          <option value="3000000">3 Mbps (Internet Leve)</option>
+        </select>
+      </div>
+      <div class="fld">
+        <label>Modo de Codificação</label>
+        <select id="selHint">
+          <option value="motion" selected>Jogos / Fluido (Prioriza 60 FPS)</option>
+          <option value="detail">Texto / Desktop (Prioriza Nitidez)</option>
+        </select>
+      </div>
+      <div class="m-acts">
+        <button class="btn-dark" id="btnCancelQual">Fechar</button>
+        <button class="btn-gold" id="btnApplyQual">Aplicar Agora</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ICE = {
+      iceServers: [
+        { urls:"stun:stun.l.google.com:19302" },
+        { urls:"stun:stun1.l.google.com:19302" },
+        { urls:"stun:stun.cloudflare.com:3478" }
+      ],
+      iceCandidatePoolSize: 8
+    };
+    const RES = { "2160":[3840,2160], "1440":[2560,1440], "1080":[1920,1080], "720":[1280,720], "480":[854,480] };
+    const FILTERS = [
+      { name:"🎨 Normal", css:"none" },
+      { name:"☀️ Claro", css:"brightness(1.26) contrast(1.08)" },
+      { name:"🔍 Nítido", css:"contrast(1.18) saturate(1.12)" },
+      { name:"🔥 Vibrante", css:"brightness(1.08) contrast(1.14) saturate(1.32)" }
+    ];
+    const CAN_SHARE = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    const cleanSlug = (s) => (s || "cuzinfc").toLowerCase().trim().replace(/[^a-z0-9-_]/g, "") || "cuzinfc";
+    const fmtSize = (b) => b >= 1073741824 ? (b / 1073741824).toFixed(2) + " GB" : b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : (b / 1024).toFixed(0) + " KB";
+
+    if (!CAN_SHARE) { $("btnShare").classList.add("hidden"); $("btnQual").classList.add("hidden"); }
+
+    let myNick = localStorage.getItem("cfc_call_nick") || "";
+    let roomSlug = "cuzinfc", myId = null;
+    let nodePeer = null, anchorPeer = null, anchorConn = null, isAnchor = false;
+    let retryT = null, connT = null, wakeLock = null, bgWorker = null;
+
+    // Anti-throttle em segundo plano (Alt+Tab / 1 monitor)
+    let keepAliveCtx = null, keepAliveOsc = null;
+    function setBgPriorityLock(on) {
+      try {
+        if (on && !keepAliveCtx) {
+          keepAliveCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const g = keepAliveCtx.createGain(); g.gain.value = 0.00001;
+          keepAliveOsc = keepAliveCtx.createOscillator(); keepAliveOsc.frequency.value = 1;
+          keepAliveOsc.connect(g); g.connect(keepAliveCtx.destination);
+          keepAliveOsc.start();
+        } else if (!on && keepAliveCtx) {
+          try { keepAliveOsc.stop(); } catch (e) {}
+          keepAliveCtx.close().catch(() => {});
+          keepAliveCtx = keepAliveOsc = null;
+        }
+      } catch (e) {}
+    }
+
+    function startBgWorker() {
+      stopBgWorker();
+      try {
+        const blob = new Blob(["setInterval(() => postMessage('t'), 3000);"], { type:"application/javascript" });
+        bgWorker = new Worker(URL.createObjectURL(blob));
+        bgWorker.onmessage = () => pushPresence();
+      } catch (e) {
+        bgWorker = { fallback: setInterval(pushPresence, 3000) };
+      }
+    }
+    function stopBgWorker() {
+      if (!bgWorker) return;
+      if (bgWorker.terminate) bgWorker.terminate();
+      if (bgWorker.fallback) clearInterval(bgWorker.fallback);
+      bgWorker = null;
+    }
+
+    // Estado da sala, líderes e cargos
+    const anchorMem = new Map(), roleMap = new Map(), bannedIds = new Set();
+    let leaderId = null, roomLocked = false, roster = [], myRole = "member";
+
+    // Estado das transmissões
+    let localStream = null, isSharing = false, showLocalPreview = false, focusedId = null, focusStatsT = null;
+    const outViewers = new Map(), watches = new Map(), pausedIds = new Set();
+    const zState = { s:1, x:0, y:0, d:false, sx:0, sy:0, ox:0, oy:0, pd:0, ps:1 };
+    let filterIdx = 0;
+
+    // Boost de volume 200%
+    let boostOn = false, boostCtx = null, boostSrc = null, boostGain = null, boostStreamRef = null;
+    function resetBoost() {
+      boostOn = false; $("fBoost").classList.remove("on");
+      try { if (boostSrc) boostSrc.disconnect(); if (boostGain) boostGain.disconnect(); } catch (e) {}
+      boostSrc = boostGain = boostStreamRef = null;
+      const v = $("focusVideo"); if (focusedId !== "local") v.muted = false;
+    }
+    function toggleBoost() {
+      const v = $("focusVideo"), st = v.srcObject;
+      if (!st || focusedId === "local" || !st.getAudioTracks().length) return;
+      if (boostOn) { resetBoost(); return; }
+      try {
+        if (!boostCtx) boostCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (boostCtx.state === "suspended") boostCtx.resume();
+        boostSrc = boostCtx.createMediaStreamSource(st);
+        boostGain = boostCtx.createGain(); boostGain.gain.value = 2.0;
+        boostSrc.connect(boostGain); boostGain.connect(boostCtx.destination);
+        boostStreamRef = st; v.muted = true; boostOn = true;
+        $("fBoost").classList.add("on");
+      } catch (e) { resetBoost(); }
+    }
+
+    // Arquivos grandes P2P
+    const myFiles = new Map(); let fileOffers = [], unreadFiles = 0;
+
+    function setConn(txt, st) { $("connTxt").textContent = txt; $("connDot").className = "dot" + (st ? " " + st : ""); }
+    function qLabel() {
+      const r = $("selRes").value;
+      return (r === "2160" ? "4K" : r === "1440" ? "2K" : r + "p") + " " + $("selFps").value + "fps";
+    }
+    function qualBtnLabel() {
+      const c = $("selCodec").value.toUpperCase();
+      return `⚙️ ${qLabel()} • ${c}`;
+    }
+    function targetBitrate() {
+      const v = $("selBit").value; if (v !== "auto") return parseInt(v, 10);
+      const r = $("selRes").value, f = parseInt($("selFps").value, 10);
+      if (r === "2160") return f >= 60 ? 24000000 : 14000000;
+      if (r === "1440") return f >= 60 ? 16000000 : 10000000;
+      if (r === "1080") return f >= 60 ? 11500000 : 6500000;
+      if (r === "720") return f >= 60 ? 6500000 : 3800000;
+      return 2800000;
+    }
+    function captureOpts() {
+      const [w, h] = RES[$("selRes").value], f = parseInt($("selFps").value, 10);
+      return {
+        video: { width:{ ideal:w, max:w }, height:{ ideal:h, max:h }, frameRate:{ ideal:f, max:f } },
+        audio: { echoCancellation:false, noiseSuppression:false, autoGainControl:false, channelCount:2, sampleRate:48000 }
+      };
+    }
+
+    async function keepAwake(on) {
+      try {
+        if (on && !wakeLock && "wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen");
+        else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+      } catch (e) {}
+    }
+
+    function boostSdp(sdp, bps) {
+      const maxK = Math.round(bps / 1000), minK = Math.round(maxK * 0.7), startK = Math.round(maxK * 0.9);
+      let out = sdp.replace(/a=fmtp:111 (.*)\r\n/g, (m, p) => p.includes("stereo=1") ? m : `a=fmtp:111 ${p};stereo=1;sprop-stereo=1;maxaveragebitrate=192000;useinbandfec=1\r\n`);
+      let inV = false;
+      return out.split("\r\n").map((l) => {
+        if (l.startsWith("m=video")) inV = true; else if (l.startsWith("m=")) inV = false;
+        else if (inV && l.startsWith("a=fmtp:") && !l.includes("x-google-max-bitrate")) return `${l};x-google-min-bitrate=${minK};x-google-start-bitrate=${startK};x-google-max-bitrate=${maxK}`;
+        return l;
+      }).join("\r\n");
+    }
+
+    async function tuneSender(pc) {
+      if (!pc) return;
+      try {
+        const caps = RTCRtpSender.getCapabilities && RTCRtpSender.getCapabilities("video");
+        const pref = $("selCodec").value;
+        if (caps?.codecs && pref !== "auto") {
+          const targetMime = "video/" + pref;
+          const first = caps.codecs.filter((c) => c.mimeType.toLowerCase() === targetMime);
+          const rest = caps.codecs.filter((c) => c.mimeType.toLowerCase() !== targetMime);
+          if (first.length) {
+            pc.getTransceivers().forEach((t) => {
+              if (t.sender?.track?.kind === "video" && t.setCodecPreferences) t.setCodecPreferences([...first, ...rest]);
+            });
+          }
+        }
+      } catch (e) {}
+      const bps = targetBitrate(), fps = parseInt($("selFps").value, 10), hint = $("selHint").value;
+      for (const s of pc.getSenders()) {
+        if (s.track?.kind === "video") {
+          try {
+            const p = s.getParameters();
+            if (!p.encodings?.length) p.encodings = [{}];
+            p.encodings[0].maxBitrate = bps; p.encodings[0].maxFramerate = fps; p.encodings[0].scaleResolutionDownBy = 1;
+            p.encodings[0].priority = "high"; p.encodings[0].networkPriority = "high";
+            p.degradationPreference = hint === "detail" ? "maintain-resolution" : "maintain-framerate";
+            await s.setParameters(p);
+          } catch (e) {}
+        }
+      }
+    }
+
+    /* ===== SALA FIXA + LÍDER & CARGOS ===== */
+    function enterRoom() {
+      if (typeof Peer === "undefined") {
+        $("lobbyErr").textContent = "PeerJS bloqueado pelo navegador/adblock — desativa o escudo do Brave e dá F5";
+        $("lobbyErr").classList.remove("hidden"); return;
+      }
+      $("lobbyErr").classList.add("hidden");
+      myNick = $("lNick").value.trim() || ("Player-" + Math.floor(100 + Math.random() * 899));
+      localStorage.setItem("cfc_call_nick", myNick);
+      roomSlug = cleanSlug($("lRoom").value);
+      window.location.hash = "sala=" + roomSlug;
+
+      $("btnMyNick").textContent = myNick;
+      $("roomTitle").textContent = roomSlug === "cuzinfc" ? "Cuzin F.C. Return" : "Sala: " + roomSlug;
+      $("lobby").classList.add("hidden"); $("app").classList.remove("hidden");
+      setConn("Entrando na sala " + roomSlug + "...", "warn");
+
+      myId = "cfc-c-" + Math.random().toString(36).slice(2, 9);
+      nodePeer = new Peer(myId, { config:ICE });
+      nodePeer.on("open", claimOrJoinAnchor);
+
+      nodePeer.on("connection", (conn) => {
+        if (conn.metadata?.kind === "file") {
+          conn.on("data", (m) => { if (m?.type === "file-req") streamFileChunks(conn, m.fileId); });
+          return;
+        }
+        conn.on("data", (m) => {
+          if (!m || typeof m !== "object") return;
+          if (m.type === "watch-start") sendScreenTo(conn);
+          else if (m.type === "watch-stop") dropViewer(conn.peer);
+          else if (m.type === "ping" && conn.open) conn.send({ type:"pong", ts:m.ts });
+        });
+        conn.on("close", () => dropViewer(conn.peer));
+      });
+
+      nodePeer.on("call", (call) => {
+        const w = watches.get(call.peer);
+        if (!w) { call.close(); return; }
+        w.call = call; call.answer();
+        call.on("stream", (st) => {
+          w.stream = st; w.pc = call.peerConnection;
+          if (w.pc) w.pc.getReceivers().forEach((r) => { if ("playoutDelayHint" in r) r.playoutDelayHint = 0; if ("jitterBufferTarget" in r) r.jitterBufferTarget = 0; });
+          if (!focusedId) focusedId = call.peer;
+          refreshFocusStage(); renderStrip(); keepAwake(true);
+        });
+        call.on("close", () => { stopWatch(call.peer, false); renderStrip(); });
+      });
+
+      nodePeer.on("error", (err) => { if (err.type !== "peer-unavailable") setConn("Rede oscilando (" + err.type + ")", "warn"); });
+      startBgWorker();
+    }
+
+    function claimOrJoinAnchor() {
+      if (!nodePeer || nodePeer.destroyed) return;
+      clearTimeout(retryT); clearTimeout(connT);
+      const aId = "cfc-call-" + roomSlug;
+      if (anchorPeer && !anchorPeer.destroyed) { try { anchorPeer.destroy(); } catch (e) {} }
+
+      anchorPeer = new Peer(aId, { config:ICE });
+      anchorPeer.on("open", () => {
+        isAnchor = true; anchorMem.clear();
+        leaderId = myId; roleMap.set(myId, "leader");
+        setConn("Sala fixa: " + roomSlug, "live");
+        syncSelfAnchor();
+      });
+      anchorPeer.on("connection", (conn) => {
+        conn.on("data", (m) => {
+          if (!m || typeof m !== "object") return;
+          if (m.type === "presence") {
+            if (bannedIds.has(m.peerId)) { conn.send({ type:"mod", action:"ban" }); return; }
+            if (roomLocked && !anchorMem.has(m.peerId)) { conn.send({ type:"mod", action:"locked" }); return; }
+            if (!roleMap.has(m.peerId)) roleMap.set(m.peerId, "member");
+            anchorMem.set(m.peerId, { peerId:m.peerId, nick:m.nick, sharing:!!m.sharing, quality:m.quality || "", role:roleMap.get(m.peerId), conn });
+            if (conn.open) conn.send({ type:"files-sync", files:fileOffers });
+            broadcastRoster();
+          } else if (m.type === "file-add") {
+            fileOffers.unshift(m.offer); if (fileOffers.length > 60) fileOffers.pop();
+            relayFiles();
+          } else if (m.type === "file-del") {
+            fileOffers = fileOffers.filter((f) => !(f.fileId === m.fileId && (f.ownerId === m.by || roleMap.get(m.by) === "leader")));
+            relayFiles();
+          } else if (m.type === "mod-req") {
+            processModCommand(m.by, m.targetId, m.action, m.role);
+          }
+        });
+        conn.on("close", () => {
+          let leftId = null;
+          for (const [k, v] of anchorMem) if (v.conn === conn) { leftId = k; anchorMem.delete(k); }
+          if (leftId) {
+            fileOffers = fileOffers.filter((f) => f.ownerId !== leftId);
+            if (leftId === leaderId) {
+              const next = Array.from(anchorMem.values()).find((x) => x.role === "mod") || Array.from(anchorMem.values())[0];
+              if (next) { leaderId = next.peerId; roleMap.set(next.peerId, "leader"); next.role = "leader"; }
+            }
+            relayFiles(); broadcastRoster();
+          }
+        });
+      });
+      anchorPeer.on("error", (err) => {
+        if (err.type === "unavailable-id") {
+          isAnchor = false; try { anchorPeer.destroy(); } catch (e) {} anchorPeer = null;
+          joinAnchor(aId);
+        }
+      });
+    }
+
+    function syncSelfAnchor() {
+      if (!isAnchor || !myId) return;
+      if (!roleMap.has(myId)) roleMap.set(myId, leaderId === myId ? "leader" : "member");
+      anchorMem.set(myId, { peerId:myId, nick:myNick, sharing:isSharing, quality:isSharing ? qLabel() : "", role:roleMap.get(myId), conn:null });
+      broadcastRoster();
+    }
+    function broadcastRoster() {
+      if (!isAnchor) return;
+      const list = Array.from(anchorMem.values()).map(({ conn, ...r }) => r);
+      onRoster(list, roomLocked);
+      anchorMem.forEach((m) => { if (m.conn?.open) m.conn.send({ type:"roster", members:list, locked:roomLocked }); });
+    }
+    function relayFiles() {
+      onFilesSync(fileOffers, true);
+      anchorMem.forEach((m) => { if (m.conn?.open) m.conn.send({ type:"files-sync", files:fileOffers }); });
+    }
+
+    function processModCommand(actorId, targetId, action, newRole) {
+      if (!isAnchor) return;
+      const ar = roleMap.get(actorId) || "member", tr = roleMap.get(targetId) || "member";
+      if (action === "toggle-lock" && ar === "leader") { roomLocked = !roomLocked; broadcastRoster(); return; }
+      if (actorId === targetId) return;
+      if (!(ar === "leader" || (ar === "mod" && (tr === "member" || tr === "vip")))) return;
+
+      const target = anchorMem.get(targetId);
+      if (action === "set-role" && ar === "leader") {
+        if (newRole === "leader") { roleMap.set(actorId, "mod"); if (anchorMem.has(actorId)) anchorMem.get(actorId).role = "mod"; leaderId = targetId; }
+        roleMap.set(targetId, newRole); if (target) target.role = newRole; broadcastRoster();
+      } else if (action === "stop-share") {
+        if (targetId === myId) stopShare(); else if (target?.conn?.open) target.conn.send({ type:"mod", action:"stop-share" });
+      } else if (action === "kick" || action === "ban") {
+        if (action === "ban") bannedIds.add(targetId);
+        if (target?.conn?.open) target.conn.send({ type:"mod", action });
+        anchorMem.delete(targetId); fileOffers = fileOffers.filter((f) => f.ownerId !== targetId);
+        relayFiles(); broadcastRoster();
+      }
+    }
+    function sendModReq(targetId, action, role) {
+      if (isAnchor) processModCommand(myId, targetId, action, role);
+      else if (anchorConn?.open) anchorConn.send({ type:"mod-req", by:myId, targetId, action, role });
+    }
+
+    function joinAnchor(aId) {
+      if (!nodePeer || nodePeer.destroyed) return;
+      if (anchorConn) { try { anchorConn.close(); } catch (e) {} }
+      anchorConn = nodePeer.connect(aId, { reliable:true });
+      clearTimeout(connT); connT = setTimeout(() => { if (!anchorConn || !anchorConn.open) claimOrJoinAnchor(); }, 4500);
+      anchorConn.on("open", () => { clearTimeout(connT); setConn("Sala fixa: " + roomSlug, "live"); pushPresence(); });
+      anchorConn.on("data", (m) => {
+        if (!m || typeof m !== "object") return;
+        if (m.type === "roster") onRoster(m.members, m.locked);
+        else if (m.type === "files-sync") onFilesSync(m.files, false);
+        else if (m.type === "mod") handleModNotice(m.action);
+      });
+      anchorConn.on("close", () => {
+        if (!nodePeer || nodePeer.destroyed) return;
+        setConn("Reconectando sala...", "warn");
+        clearTimeout(retryT); retryT = setTimeout(claimOrJoinAnchor, 350 + Math.floor(Math.random() * 700));
+      });
+    }
+
+    function handleModNotice(a) {
+      if (a === "stop-share") { stopShare(); return; }
+      leaveRoom();
+      $("lobbyErr").textContent = { kick:"Removido da sala", ban:"Banido da sessão", locked:"Sala trancada pelo Líder" }[a] || "Desconectado";
+      $("lobbyErr").classList.remove("hidden");
+    }
+
+    function pushPresence() {
+      if (!myId) return;
+      if (isAnchor) { syncSelfAnchor(); return; }
+      if (anchorConn?.open) anchorConn.send({ type:"presence", peerId:myId, nick:myNick, sharing:isSharing, quality:isSharing ? qLabel() : "" });
+    }
+
+    function onRoster(members, locked) {
+      roster = members; roomLocked = !!locked;
+      const me = members.find((m) => m.peerId === myId); myRole = me ? me.role : "member";
+      $("onlineCnt").textContent = members.length;
+      $("lockRow").classList.toggle("hidden", myRole !== "leader");
+      $("btnLockRoom").textContent = roomLocked ? "🔒 Trancada" : "🔓 Aberta";
+
+      const liveIds = new Set(members.filter((m) => m.sharing && m.peerId !== myId).map((m) => m.peerId));
+      for (const id of Array.from(watches.keys())) if (!liveIds.has(id)) { stopWatch(id, false); pausedIds.delete(id); }
+      for (const id of Array.from(pausedIds)) if (!liveIds.has(id)) pausedIds.delete(id);
+
+      if (watches.size === 0 && !focusedId) {
+        const first = members.find((m) => liveIds.has(m.peerId) && !pausedIds.has(m.peerId));
+        if (first) startWatch(first.peerId, true);
+      }
+      if (!document.hidden) { renderStrip(); renderMembers(); refreshFocusStage(); }
+    }
+
+    /* ===== TRANSMITIR TELA (ANTI-DROP ALT+TAB) ===== */
+    async function startShare() {
+      if (!CAN_SHARE) return;
+      try {
+        localStream = await navigator.mediaDevices.getDisplayMedia(captureOpts());
+        const vt = localStream.getVideoTracks()[0];
+        if (vt && "contentHint" in vt) vt.contentHint = $("selHint").value;
+        isSharing = true; showLocalPreview = false;
+        setBgPriorityLock(true); keepAwake(true);
+        $("btnShare").textContent = "⏹ Encerrar Tela"; $("btnShare").classList.remove("live"); $("btnShare").classList.add("red");
+        $("btnSwitch").classList.remove("hidden"); $("btnPreview").classList.remove("hidden"); $("btnPreview").textContent = "👁️ Prévia: OFF";
+        pushPresence(); renderStrip(); refreshFocusStage();
+        vt.onended = stopShare;
+      } catch (e) {}
+    }
+
+    async function switchSource() {
+      if (!isSharing || !localStream) return;
+      try {
+        const ns = await navigator.mediaDevices.getDisplayMedia(captureOpts());
+        const nvt = ns.getVideoTracks()[0], nat = ns.getAudioTracks()[0] || null;
+        if (nvt && "contentHint" in nvt) nvt.contentHint = $("selHint").value;
+        const old = localStream, hadA = old.getAudioTracks().length > 0;
+        localStream = ns;
+        for (const [, v] of outViewers) {
+          const pc = v.call?.peerConnection; if (!pc) continue;
+          if (!hadA && nat && v.ctrl?.open) { v.ctrl.send({ type:"renegotiate" }); continue; }
+          const vs = pc.getSenders().find((s) => s.track?.kind === "video"); if (vs && nvt) await vs.replaceTrack(nvt);
+          const as = pc.getSenders().find((s) => s.track?.kind === "audio"); if (as) await as.replaceTrack(nat);
+          await tuneSender(pc);
+        }
+        old.getTracks().forEach((t) => t.stop());
+        refreshFocusStage(); renderStrip(); nvt.onended = stopShare;
+      } catch (e) {}
+    }
+
+    function stopShare() {
+      isSharing = false; showLocalPreview = false; setBgPriorityLock(false);
+      if (localStream) { localStream.getTracks().forEach((t) => t.stop()); localStream = null; }
+      for (const vid of Array.from(outViewers.keys())) dropViewer(vid);
+      if (focusedId === "local") focusedId = Array.from(watches.keys())[0] || null;
+      $("btnShare").textContent = "📺 Compartilhar Tela"; $("btnShare").classList.add("live"); $("btnShare").classList.remove("red");
+      $("btnSwitch").classList.add("hidden"); $("btnPreview").classList.add("hidden");
+      pushPresence(); renderStrip(); refreshFocusStage();
+      if (watches.size === 0) keepAwake(false);
+    }
+
+    function sendScreenTo(ctrl) {
+      if (!isSharing || !localStream || !nodePeer) return;
+      dropViewer(ctrl.peer);
+      const bps = targetBitrate();
+      const call = nodePeer.call(ctrl.peer, localStream, { sdpTransform:(s) => boostSdp(s, bps) });
+      outViewers.set(ctrl.peer, { call, ctrl });
+      if (call?.peerConnection) {
+        const pc = call.peerConnection;
+        pc.addEventListener("iceconnectionstatechange", () => { if (pc.iceConnectionState === "connected") tuneSender(pc); });
+        setTimeout(() => tuneSender(pc), 900);
+      }
+      call.on("close", () => dropViewer(ctrl.peer));
+      if (!document.hidden) refreshFocusStage();
+    }
+    function dropViewer(vid) {
+      const v = outViewers.get(vid); if (!v) return;
+      try { v.call?.close(); } catch (e) {} outViewers.delete(vid);
+      if (!document.hidden) refreshFocusStage();
+    }
+
+    /* ===== ASSISTIR + PALCO PRINCIPAL ===== */
+    function startWatch(pid, focus) {
+      if (!nodePeer || pid === myId) return;
+      pausedIds.delete(pid);
+      if (watches.has(pid)) { if (focus) { focusedId = pid; refreshFocusStage(); renderStrip(); } return; }
+      const ctrl = nodePeer.connect(pid, { reliable:true });
+      const w = { call:null, ctrl, stream:null, pc:null, ping:"--", pT:null };
+      watches.set(pid, w); if (focus) focusedId = pid;
+      ctrl.on("open", () => {
+        ctrl.send({ type:"watch-start" });
+        w.pT = setInterval(() => { if (ctrl.open && !document.hidden) ctrl.send({ type:"ping", ts:Date.now() }); }, 2000);
+      });
+      ctrl.on("data", (d) => {
+        if (d?.type === "pong") w.ping = Math.max(1, Math.round((Date.now() - d.ts) / 2)) + " ms";
+        else if (d?.type === "renegotiate") { try { w.call?.close(); } catch (e) {} if (ctrl.open) ctrl.send({ type:"watch-start" }); }
+      });
+      ctrl.on("close", () => { stopWatch(pid, false); renderStrip(); });
+      renderStrip(); refreshFocusStage();
+    }
+
+    function stopWatch(pid, notify) {
+      const w = watches.get(pid); if (!w) return;
+      clearInterval(w.pT);
+      if (notify && w.ctrl?.open) { try { w.ctrl.send({ type:"watch-stop" }); } catch (e) {} }
+      try { w.call?.close(); } catch (e) {} try { w.ctrl?.close(); } catch (e) {}
+      watches.delete(pid);
+      if (focusedId === pid) { resetBoost(); focusedId = Array.from(watches.keys())[0] || (showLocalPreview && isSharing ? "local" : null); }
+      if (!isSharing && watches.size === 0) keepAwake(false);
+      refreshFocusStage(); renderStrip();
+    }
+
+    function refreshFocusStage() {
+      clearInterval(focusStatsT);
+      const vid = $("focusVideo"), empty = $("focusEmpty"), top = $("focusTop"), bar = $("focusBar"), unl = $("focusUnlock");
+      let st = null, label = "", isLoc = false, w = null;
+
+      if (focusedId === "local" && localStream && showLocalPreview) { st = localStream; label = `Sua Prévia (${myNick}) • ${qLabel()}`; isLoc = true; }
+      else if (focusedId && watches.has(focusedId)) {
+        w = watches.get(focusedId); st = w.stream;
+        const m = roster.find((x) => x.peerId === focusedId);
+        label = `${m ? m.nick : "Tela"} • ${m ? m.quality : ""}`;
+      }
+
+      if (!st) {
+        resetBoost(); vid.srcObject = null; vid.classList.add("hidden"); top.classList.add("hidden"); bar.classList.add("hidden"); unl.classList.add("hidden"); empty.classList.remove("hidden");
+        $("emptyMsg").innerHTML = isSharing
+          ? `<b>Transmitindo ao vivo em ${esc(qLabel())} (${outViewers.size} assistindo)</b><br>Prévia desligada pra economizar CPU/GPU no jogo — clique em <b>👁️ Prévia</b> embaixo se quiser ver`
+          : `<b>Tela Principal</b><br>Clique em <b>Compartilhar Tela</b> lá embaixo ou clique em alguém <b>AO VIVO</b> na fileira de baixo`;
+        return;
+      }
+
+      empty.classList.add("hidden"); vid.classList.remove("hidden"); top.classList.remove("hidden"); bar.classList.remove("hidden");
+      $("focusUser").textContent = label; $("fStop").textContent = isLoc ? "Ocultar Prévia" : "Parar de ver";
+      $("fBoost").classList.toggle("hidden", isLoc);
+
+      if (vid.srcObject !== st) {
+        resetBoost(); vid.srcObject = st; vid.muted = isLoc; vid.volume = parseFloat($("fVol").value);
+        unl.classList.add("hidden");
+        vid.play().catch(() => { if (!isLoc) { vid.muted = true; vid.play().catch(() => {}); unl.classList.remove("hidden"); } });
+        setZoom(1);
+      }
+
+      let lastB = 0, lastT = 0;
+      focusStatsT = setInterval(async () => {
+        if (document.hidden) return;
+        let res = vid.videoWidth ? `${vid.videoWidth}x${vid.videoHeight}` : "--", fps = "--", kbps = "", codec = "";
+        const ping = isLoc ? `${outViewers.size} vendo` : (w ? w.ping : "--");
+        if (w?.pc) {
+          try {
+            const stats = await w.pc.getStats();
+            const codecs = new Map();
+            stats.forEach((r) => { if (r.type === "codec") codecs.set(r.id, (r.mimeType || "").replace("video/", "").toUpperCase()); });
+            stats.forEach((r) => {
+              if (r.type === "inbound-rtp" && r.kind === "video") {
+                if (r.framesPerSecond) fps = Math.round(r.framesPerSecond) + " fps";
+                if (r.frameWidth && r.frameHeight) res = `${r.frameWidth}x${r.frameHeight}`;
+                if (r.codecId && codecs.has(r.codecId)) codec = " • " + codecs.get(r.codecId);
+                if (r.bytesReceived && lastT) kbps = " • " + (((r.bytesReceived - lastB) * 8) / ((r.timestamp - lastT) * 1000)).toFixed(1) + " Mbps";
+                lastB = r.bytesReceived; lastT = r.timestamp;
+              }
+            });
+          } catch (e) {}
+        } else if (isLoc && localStream) {
+          const s = localStream.getVideoTracks()[0]?.getSettings();
+          if (s?.frameRate) fps = Math.round(s.frameRate) + " fps";
+        }
+        $("focusMetrics").textContent = `${res} • ${fps}${codec}${kbps} • ${ping}`;
+      }, 1200);
+    }
+
+    const roleIcon = (r) => r === "leader" ? "👑" : r === "mod" ? "🛡️" : r === "vip" ? "⭐" : "";
+
+    function renderStrip() {
+      const strip = $("peopleStrip"); strip.innerHTML = "";
+      const list = roster.length ? roster : [{ peerId:myId, nick:myNick, sharing:isSharing, quality:qLabel(), role:myRole }];
+
+      list.forEach((m) => {
+        const isMe = m.peerId === myId, w = watches.get(m.peerId);
+        const isFoc = (isMe && focusedId === "local") || focusedId === m.peerId;
+        const card = document.createElement("div"); card.className = "p-card" + (isFoc ? " focused" : "");
+
+        let topHtml = `<span></span><span class="p-tag">${roleIcon(m.role) || "Na sala"}</span>`;
+        if (m.sharing) {
+          const active = isMe || !!w;
+          topHtml = `<span class="p-tag ${active ? "live" : "inact"}">${active ? "AO VIVO" : "INATIVA"}</span><span class="p-tag">${esc(m.quality)}</span>`;
+        }
+        card.innerHTML = `<div class="p-top">${topHtml}</div><div class="p-av">${esc(m.nick.slice(0,1).toUpperCase())}</div>
+          <div class="p-bot"><span class="p-nick">${roleIcon(m.role)} ${esc(m.nick)}${isMe ? " (Você)" : ""}</span></div>`;
+
+        // Só renderiza mini prévia se NÃO for o próprio host com prévia desligada (poupa GPU)
+        const st = isMe ? (showLocalPreview ? localStream : null) : (w ? w.stream : null);
+        if (m.sharing && st) {
+          const mv = document.createElement("video"); mv.autoplay = true; mv.muted = true; mv.playsInline = true; mv.srcObject = st;
+          card.prepend(mv); card.querySelector(".p-av").style.display = "none";
+        }
+
+        if (m.sharing && !isMe) {
+          const btn = document.createElement("button"); btn.className = "p-act" + (w ? " stop" : "");
+          btn.textContent = w ? "Parar" : "Assistir";
+          btn.onclick = (e) => { e.stopPropagation(); if (w) { pausedIds.add(m.peerId); stopWatch(m.peerId, true); } else startWatch(m.peerId, true); };
+          card.querySelector(".p-bot").appendChild(btn);
+        }
+
+        card.onclick = () => {
+          if (!m.sharing) return;
+          if (isMe) { showLocalPreview = true; $("btnPreview").textContent = "👁️ Prévia: ON"; focusedId = "local"; refreshFocusStage(); renderStrip(); }
+          else startWatch(m.peerId, true);
+        };
+        strip.appendChild(card);
+      });
+    }
+
+    function renderMembers() {
+      const box = $("memList"); box.innerHTML = "";
+      const labels = { leader:"👑 Líder", mod:"🛡️ Mod", vip:"⭐ VIP", member:"Membro" };
+      roster.forEach((m) => {
+        const isMe = m.peerId === myId, card = document.createElement("div"); card.className = "m-card";
+        card.innerHTML = `<div class="m-top"><div class="m-name">${esc(m.nick)}${isMe ? " (Você)" : ""}</div><span class="rb rb-${m.role}">${labels[m.role] || "Membro"}</span></div>`;
+        const canMod = !isMe && (myRole === "leader" || (myRole === "mod" && (m.role === "member" || m.role === "vip")));
+        if (canMod) {
+          const g = document.createElement("div"); g.className = "mod-grid";
+          if (myRole === "leader") {
+            g.innerHTML += `<button class="mb" data-a="set-role" data-r="${m.role === "mod" ? "member" : "mod"}">${m.role === "mod" ? "Tirar Mod" : "Dar Mod"}</button>`;
+            g.innerHTML += `<button class="mb" data-a="set-role" data-r="${m.role === "vip" ? "member" : "vip"}">${m.role === "vip" ? "Tirar VIP" : "Dar VIP"}</button>`;
+            g.innerHTML += `<button class="mb" data-a="set-role" data-r="leader">Passar Líder</button>`;
+          }
+          if (m.sharing) g.innerHTML += `<button class="mb" data-a="stop-share">Derrubar Tela</button>`;
+          g.innerHTML += `<button class="mb red" data-a="kick">Expulsar</button><button class="mb red" data-a="ban">Banir</button>`;
+          g.querySelectorAll("button").forEach((b) => { b.onclick = () => sendModReq(m.peerId, b.dataset.a, b.dataset.r); });
+          card.appendChild(g);
+        }
+        box.appendChild(card);
+      });
+    }
+
+    /* ===== ARQUIVOS GRANDES P2P ===== */
+    function addLocalFiles(fileList) {
+      Array.from(fileList || []).forEach((file) => {
+        const fileId = "f-" + Math.random().toString(36).slice(2, 10);
+        myFiles.set(fileId, file);
+        const offer = { fileId, name:file.name, size:file.size, mime:file.type || "application/octet-stream", ownerId:myId, ownerNick:myNick, ts:new Date().toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" }) };
+        if (isAnchor) { fileOffers.unshift(offer); relayFiles(); }
+        else if (anchorConn?.open) anchorConn.send({ type:"file-add", offer });
+      });
+    }
+
+    async function streamFileChunks(conn, fileId) {
+      const file = myFiles.get(fileId); if (!file) { conn.send({ type:"file-err" }); return; }
+      const CHUNK = 65536;
+      for (let off = 0; off < file.size; off += CHUNK) {
+        if (!conn.open) return;
+        while (conn.dataChannel && conn.dataChannel.bufferedAmount > 1048576) { if (!conn.open) return; await new Promise((r) => setTimeout(r, 25)); }
+        conn.send({ type:"chunk", buf:await file.slice(off, off + CHUNK).arrayBuffer(), off, total:file.size });
+      }
+      conn.send({ type:"file-done", name:file.name, mime:file.type || "application/octet-stream" });
+    }
+
+    function downloadFile(offer, fillEl, btnEl, spdEl, prevEl) {
+      if (offer.ownerId === myId && myFiles.has(offer.fileId)) {
+        const a = document.createElement("a"); a.href = URL.createObjectURL(myFiles.get(offer.fileId)); a.download = offer.name; a.click(); return;
+      }
+      btnEl.disabled = true; btnEl.textContent = "...";
+      const conn = nodePeer.connect(offer.ownerId, { reliable:true, metadata:{ kind:"file" } });
+      const parts = []; let rec = 0, t0 = Date.now();
+      conn.on("open", () => { t0 = Date.now(); btnEl.textContent = "0%"; conn.send({ type:"file-req", fileId:offer.fileId }); });
+      conn.on("data", (d) => {
+        if (d.type === "chunk") {
+          parts.push(d.buf); rec += d.buf.byteLength;
+          const pct = Math.min(100, Math.round((rec / d.total) * 100));
+          fillEl.style.width = pct + "%"; btnEl.textContent = pct + "%";
+          spdEl.textContent = `${(rec / 1048576 / Math.max(0.2, (Date.now() - t0) / 1000)).toFixed(1)} MB/s`;
+        } else if (d.type === "file-done") {
+          const url = URL.createObjectURL(new Blob(parts, { type:d.mime }));
+          const a = document.createElement("a"); a.href = url; a.download = d.name; a.click();
+          btnEl.disabled = false; btnEl.textContent = "Baixar"; spdEl.textContent = "Concluído";
+          if (d.mime.startsWith("image/")) prevEl.innerHTML = `<img src="${url}" />`;
+          else if (d.mime.startsWith("video/")) prevEl.innerHTML = `<video src="${url}" controls></video>`;
+          conn.close();
+        } else if (d.type === "file-err") { btnEl.disabled = false; btnEl.textContent = "Offline"; conn.close(); }
+      });
+    }
+
+    function onFilesSync(files, fromSelf) {
+      const prev = fileOffers.length; fileOffers = files || [];
+      if (!fromSelf && ($("drawer").classList.contains("hidden") || $("paneFiles").classList.contains("hidden")) && fileOffers.length > prev) {
+        unreadFiles += (fileOffers.length - prev); $("filesBadge").textContent = unreadFiles; $("filesBadge").classList.remove("hidden");
+      }
+      renderFiles();
+    }
+
+    function renderFiles() {
+      const box = $("filesList"); box.innerHTML = "";
+      if (!fileOffers.length) { box.innerHTML = '<div style="color:var(--mut);font-size:.79rem;text-align:center;padding:12px">Nenhum arquivo enviado ainda</div>'; return; }
+      fileOffers.forEach((f) => {
+        const el = document.createElement("div"); el.className = "f-item";
+        el.innerHTML = `<div class="f-head"><div><div class="f-name">📦 ${esc(f.name)}</div><div class="f-meta">${fmtSize(f.size)} • ${esc(f.ownerNick)} às ${esc(f.ts)}</div></div>
+          ${(f.ownerId === myId || myRole === "leader") ? '<button class="fb" style="padding:3px 7px">✕</button>' : ""}</div>
+          <div class="p-bar"><div class="p-fill"></div></div>
+          <div class="f-acts"><span class="f-spd">Pronto P2P</span><button class="btn-gold" style="padding:5px 10px;font-size:.75rem">Baixar</button></div><div class="f-prev"></div>`;
+        el.querySelector(".btn-gold").onclick = (e) => downloadFile(f, el.querySelector(".p-fill"), e.target, el.querySelector(".f-spd"), el.querySelector(".f-prev"));
+        const del = el.querySelector(".fb");
+        if (del) del.onclick = () => {
+          myFiles.delete(f.fileId);
+          if (isAnchor) { fileOffers = fileOffers.filter((x) => x.fileId !== f.fileId); relayFiles(); }
+          else if (anchorConn?.open) anchorConn.send({ type:"file-del", fileId:f.fileId, by:myId });
+        };
+        box.appendChild(el);
+      });
+    }
+
+    /* ===== ZOOM, PRINT E FILTROS ===== */
+    function applyZoom() {
+      const vp = $("focusVp"), vid = $("focusVideo");
+      const mx = Math.max(0, (vp.clientWidth * (zState.s - 1)) / 2), my = Math.max(0, (vp.clientHeight * (zState.s - 1)) / 2);
+      zState.x = zState.s <= 1 ? 0 : Math.max(-mx, Math.min(mx, zState.x));
+      zState.y = zState.s <= 1 ? 0 : Math.max(-my, Math.min(my, zState.y));
+      vid.style.transform = `translate(${zState.x}px,${zState.y}px) scale(${zState.s})`;
+      $("zRst").textContent = Math.round(zState.s * 100) + "%";
+      vp.style.cursor = zState.s > 1 ? (zState.d ? "grabbing" : "grab") : "default";
+      vp.style.touchAction = zState.s > 1 ? "none" : "pan-y";
+    }
+    const setZoom = (n) => { zState.s = Math.max(1, Math.min(4, Math.round(n * 100) / 100)); applyZoom(); };
+    $("zIn").onclick = () => setZoom(zState.s + 0.25);
+    $("zOut").onclick = () => setZoom(zState.s - 0.25);
+    $("zRst").onclick = () => setZoom(1);
+    $("focusVp").ondblclick = (e) => { if (e.target.tagName !== "BUTTON") setZoom(zState.s > 1 ? 1 : 2); };
+    $("focusVp").onmousedown = (e) => { if (zState.s <= 1 || e.target.tagName === "BUTTON") return; zState.d = true; zState.sx = e.clientX; zState.sy = e.clientY; zState.ox = zState.x; zState.oy = zState.y; applyZoom(); };
+    window.addEventListener("mousemove", (e) => { if (!zState.d) return; zState.x = zState.ox + (e.clientX - zState.sx); zState.y = zState.oy + (e.clientY - zState.sy); applyZoom(); });
+    window.addEventListener("mouseup", () => { if (!zState.d) return; zState.d = false; applyZoom(); });
+    window.addEventListener("resize", applyZoom);
+    $("focusVp").addEventListener("touchstart", (e) => {
+      if (e.touches.length === 2) { zState.pd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); zState.ps = zState.s; zState.d = false; }
+      else if (e.touches.length === 1 && zState.s > 1) { zState.d = true; zState.sx = e.touches[0].clientX; zState.sy = e.touches[0].clientY; zState.ox = zState.x; zState.oy = zState.y; }
+    }, { passive:true });
+    $("focusVp").addEventListener("touchmove", (e) => {
+      if (e.touches.length === 2 && zState.pd > 0) { e.preventDefault(); setZoom(zState.ps * (Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY) / zState.pd)); }
+      else if (e.touches.length === 1 && zState.d && zState.s > 1) { e.preventDefault(); zState.x = zState.ox + (e.touches[0].clientX - zState.sx); zState.y = zState.oy + (e.touches[0].clientY - zState.sy); applyZoom(); }
+    }, { passive:false });
+    $("focusVp").addEventListener("touchend", () => { zState.d = false; zState.pd = 0; applyZoom(); });
+
+    $("fFilter").onclick = () => {
+      filterIdx = (filterIdx + 1) % FILTERS.length;
+      $("focusVideo").style.filter = FILTERS[filterIdx].css;
+      $("fFilter").textContent = FILTERS[filterIdx].name;
+      $("fFilter").classList.toggle("on", filterIdx > 0);
+    };
+    $("fShot").onclick = () => {
+      const v = $("focusVideo"); if (!v.videoWidth) return;
+      const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight;
+      c.getContext("2d").drawImage(v, 0, 0);
+      const a = document.createElement("a"); a.href = c.toDataURL("image/png"); a.download = "cuzinfc-print-" + Date.now() + ".png"; a.click();
+    };
+
+    /* ===== EVENTOS GERAIS ===== */
+    function openDrawer(tab) {
+      $("drawer").classList.remove("hidden");
+      const isF = tab === "files";
+      $("tabFiles").classList.toggle("active", isF); $("tabMem").classList.toggle("active", !isF);
+      $("paneFiles").classList.toggle("hidden", !isF); $("paneMem").classList.toggle("hidden", isF);
+      if (isF) { unreadFiles = 0; $("filesBadge").classList.add("hidden"); renderFiles(); } else renderMembers();
+    }
+
+    function leaveRoom() {
+      stopShare(); for (const id of Array.from(watches.keys())) stopWatch(id, true);
+      pausedIds.clear(); myFiles.clear(); fileOffers = [];
+      stopBgWorker(); clearTimeout(retryT); clearTimeout(connT); clearInterval(focusStatsT);
+      try { anchorConn?.close(); } catch (e) {} try { anchorPeer?.destroy(); } catch (e) {} try { nodePeer?.destroy(); } catch (e) {}
+      anchorConn = anchorPeer = nodePeer = null; isAnchor = false; roster = []; keepAwake(false);
+      $("drawer").classList.add("hidden"); $("app").classList.add("hidden"); $("lobby").classList.remove("hidden");
+    }
+
+    async function copyLink(btn) {
+      const slug = cleanSlug($("app").classList.contains("hidden") ? $("lRoom").value : roomSlug);
+      const url = window.location.href.split("#")[0] + "#sala=" + slug;
+      try { await navigator.clipboard.writeText(url); } catch (e) { prompt("Link fixo:", url); return; }
+      const o = btn.innerHTML; btn.textContent = "✓ Copiado"; setTimeout(() => (btn.innerHTML = o), 1500);
+    }
+
+    $("btnEnter").onclick = enterRoom;
+    $("lNick").onkeydown = (e) => { if (e.key === "Enter") enterRoom(); };
+    $("lRoom").onkeydown = (e) => { if (e.key === "Enter") enterRoom(); };
+    $("btnCopyLobby").onclick = () => copyLink($("btnCopyLobby"));
+    $("btnCopyTop").onclick = () => copyLink($("btnCopyTop"));
+    $("btnLeave").onclick = leaveRoom;
+    $("btnShare").onclick = () => isSharing ? stopShare() : startShare();
+    $("btnSwitch").onclick = switchSource;
+    $("btnPreview").onclick = () => {
+      showLocalPreview = !showLocalPreview;
+      $("btnPreview").textContent = showLocalPreview ? "👁️ Prévia: ON" : "👁️ Prévia: OFF";
+      if (showLocalPreview && !focusedId) focusedId = "local";
+      if (!showLocalPreview && focusedId === "local") focusedId = Array.from(watches.keys())[0] || null;
+      refreshFocusStage(); renderStrip();
+    };
+
+    $("btnQual").onclick = () => $("qualModal").classList.remove("hidden");
+    $("btnCloseQual").onclick = () => $("qualModal").classList.add("hidden");
+    $("btnCancelQual").onclick = () => $("qualModal").classList.add("hidden");
+    $("btnApplyQual").onclick = async () => {
+      $("btnQual").textContent = qualBtnLabel(); $("qualModal").classList.add("hidden");
+      if (isSharing && localStream) {
+        const [w, h] = RES[$("selRes").value], f = parseInt($("selFps").value, 10);
+        const vt = localStream.getVideoTracks()[0];
+        if (vt) {
+          if ("contentHint" in vt) vt.contentHint = $("selHint").value;
+          try { await vt.applyConstraints({ width:{ ideal:w, max:w }, height:{ ideal:h, max:h }, frameRate:{ ideal:f, max:f } }); } catch (e) {}
+        }
+        for (const v of outViewers.values()) if (v.call?.peerConnection) await tuneSender(v.call.peerConnection);
+        pushPresence(); refreshFocusStage();
+      }
+    };
+
+    $("btnDrawerFiles").onclick = () => (!$("drawer").classList.contains("hidden") && !$("paneFiles").classList.contains("hidden")) ? $("drawer").classList.add("hidden") : openDrawer("files");
+    $("btnFilesDock").onclick = () => openDrawer("files");
+    $("btnDrawerMem").onclick = () => (!$("drawer").classList.contains("hidden") && !$("paneMem").classList.contains("hidden")) ? $("drawer").classList.add("hidden") : openDrawer("mem");
+    $("tabFiles").onclick = () => openDrawer("files"); $("tabMem").onclick = () => openDrawer("mem");
+    $("btnCloseDrawer").onclick = () => $("drawer").classList.add("hidden");
+    $("btnLockRoom").onclick = () => sendModReq(null, "toggle-lock");
+
+    $("dropZone").onclick = () => $("fileInput").click();
+    $("fileInput").onchange = (e) => { addLocalFiles(e.target.files); e.target.value = ""; };
+    $("dropZone").ondragover = (e) => { e.preventDefault(); $("dropZone").classList.add("over"); };
+    $("dropZone").ondragleave = () => $("dropZone").classList.remove("over");
+    $("dropZone").ondrop = (e) => { e.preventDefault(); $("dropZone").classList.remove("over"); addLocalFiles(e.dataTransfer.files); };
+
+    $("btnMyNick").onclick = () => {
+      const n = prompt("Novo nickname:", myNick);
+      if (n && n.trim()) { myNick = n.trim().slice(0,22); localStorage.setItem("cfc_call_nick", myNick); $("btnMyNick").textContent = myNick; pushPresence(); renderStrip(); }
+    };
+
+    $("fBoost").onclick = toggleBoost;
+    $("fMute").onclick = () => {
+      if (boostOn) resetBoost();
+      const v = $("focusVideo"); v.muted = !v.muted; $("fMute").textContent = v.muted ? "🔇 Mudo" : "🔊 Som";
+    };
+    $("fVol").oninput = (e) => {
+      if (boostOn) resetBoost();
+      const v = $("focusVideo"); v.volume = parseFloat(e.target.value);
+      if (v.volume > 0 && v.muted && focusedId !== "local") { v.muted = false; $("fMute").textContent = "🔊 Som"; }
+    };
+    $("focusUnlock").querySelector("button").onclick = () => { const v = $("focusVideo"); v.muted = false; v.play().catch(() => {}); $("focusUnlock").classList.add("hidden"); };
+    $("fFit").onclick = () => { const v = $("focusVideo"); v.classList.toggle("fill"); $("fFit").textContent = v.classList.contains("fill") ? "Preencher" : "Ajustar"; };
+    $("fCinema").onclick = () => { document.body.classList.toggle("cinema"); $("fCinema").textContent = document.body.classList.contains("cinema") ? "Sair Cinema" : "Cinema"; };
+    $("fPip").onclick = async () => { const v = $("focusVideo"); try { if (document.pictureInPictureElement === v) await document.exitPictureInPicture(); else await v.requestPictureInPicture(); } catch (e) {} };
+    $("fFull").onclick = () => { const b = $("focusBox"); if (document.fullscreenElement === b) document.exitFullscreen(); else b.requestFullscreen().catch(() => {}); };
+    $("fStop").onclick = () => {
+      if (focusedId === "local") { showLocalPreview = false; $("btnPreview").textContent = "👁️ Prévia: OFF"; focusedId = Array.from(watches.keys())[0] || null; refreshFocusStage(); renderStrip(); }
+      else if (focusedId) { pausedIds.add(focusedId); stopWatch(focusedId, true); }
+    };
+
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("app").classList.contains("hidden")) { renderStrip(); renderMembers(); refreshFocusStage(); } });
+    window.addEventListener("keydown", (e) => {
+      if ($("app").classList.contains("hidden") || ["INPUT","SELECT","TEXTAREA"].includes(document.activeElement.tagName)) return;
+      const k = e.key.toLowerCase();
+      if (k === "f") $("fFull").click();
+      else if (k === "m") $("fMute").click();
+      else if (k === "c") $("fCinema").click();
+      else if (k === "+" || k === "=") setZoom(zState.s + 0.25);
+      else if (k === "-") setZoom(zState.s - 0.25);
+      else if (k === "0") setZoom(1);
+      else if (k === "escape") { $("qualModal").classList.add("hidden"); $("drawer").classList.add("hidden"); }
+    });
+
+    window.addEventListener("load", () => {
+      if (myNick) $("lNick").value = myNick;
+      const h = window.location.hash;
+      if (h.startsWith("#sala=")) $("lRoom").value = cleanSlug(h.replace("#sala=", ""));
+    });
+    window.addEventListener("beforeunload", () => {
+      try { anchorPeer?.destroy(); } catch (e) {}
+      try { nodePeer?.destroy(); } catch (e) {}
+    });
+  </script>
+</body>
+</html>
