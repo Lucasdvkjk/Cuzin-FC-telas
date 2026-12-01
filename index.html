@@ -34,10 +34,9 @@
     .btn-dark:hover { border-color:var(--gold); }
     .err-box { width:100%; background:rgba(242,63,67,.14); border:1px solid var(--red); color:#fca5a5; padding:9px 11px; border-radius:10px; font-size:.79rem; text-align:center; }
 
-    /* SELETOR DE AVATAR */
     .av-picker { width:100%; display:flex; align-items:center; gap:12px; background:#0f1013; border:1px solid var(--bd); border-radius:12px; padding:9px 11px; }
     .av-circle { width:52px; height:52px; border-radius:50%; background:linear-gradient(135deg,var(--crim),#23080b); border:2px solid var(--gold); overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:1.2rem; font-weight:900; color:var(--gold); flex-shrink:0; }
-    .av-circle img { width:100%; height:100%; object-fit:cover; }
+    .av-circle img, .mini-av img, .p-av img { width:100%; height:100%; object-fit:cover; }
     .av-acts { display:flex; flex-wrap:wrap; gap:6px; flex:1; }
 
     #app { display:flex; flex-direction:column; width:100%; height:100dvh; overflow:hidden; position:relative; }
@@ -55,7 +54,6 @@
     .pill:hover { border-color:var(--gold); }
     .pill.gold { color:var(--gold); padding:4px 10px 4px 5px; }
     .mini-av { width:22px; height:22px; border-radius:50%; background:var(--crim); border:1.5px solid var(--gold); overflow:hidden; display:inline-flex; align-items:center; justify-content:center; font-size:.66rem; font-weight:900; color:var(--gold); flex-shrink:0; }
-    .mini-av img { width:100%; height:100%; object-fit:cover; }
     .badge-cnt { background:var(--gold); color:#1a0f05; font-size:.67rem; font-weight:900; padding:1px 6px; border-radius:999px; }
 
     .workspace { flex:1; display:flex; min-height:0; overflow:hidden; position:relative; }
@@ -89,7 +87,6 @@
     .p-card.focused { border-color:var(--gold); box-shadow:0 0 15px rgba(245,197,66,.26); }
     .p-card video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.86; pointer-events:none; }
     .p-av { width:58px; height:58px; border-radius:50%; background:linear-gradient(135deg,var(--crim),#23080b); border:2px solid var(--gold); overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:1.25rem; font-weight:900; color:var(--gold); z-index:1; }
-    .p-av img { width:100%; height:100%; object-fit:cover; }
     .p-top { position:absolute; top:6px; left:6px; right:6px; z-index:2; display:flex; justify-content:space-between; align-items:center; gap:4px; }
     .p-tag { font-size:.64rem; font-weight:800; padding:2px 6px; border-radius:5px; background:rgba(0,0,0,.78); color:var(--head); }
     .p-tag.live { background:var(--red); color:#fff; }
@@ -166,7 +163,7 @@
         <img src="logo.png" alt="Cuzin F.C." onerror="this.style.display='none';this.parentNode.innerHTML='<b style=color:#F5C542;font-size:1.6rem>CFC</b>'" />
       </div>
       <h1>Cuzin F.C. Return</h1>
-      <div class="l-sub">Call de Telas • 4K 60fps • Anti-Drop</div>
+      <div class="l-sub">Call de Telas • Câmera • 4K 60fps</div>
       <div class="err-box hidden" id="lobbyErr"></div>
       <div class="l-form">
         <div class="av-picker">
@@ -219,7 +216,7 @@
             <div class="focus-vp" id="focusVp">
               <div class="focus-empty" id="focusEmpty">
                 <img src="logo.png" alt="CFC" onerror="this.style.display='none'" />
-                <p id="emptyMsg"><b>Tela Principal</b><br>Clique em <b>Compartilhar Tela</b> lá embaixo ou clique em alguém <b>AO VIVO</b> na fileira de baixo</p>
+                <p id="emptyMsg"><b>Tela Principal</b><br>Clique em <b>Compartilhar Tela</b>, <b>Câmera</b> ou clique em alguém <b>AO VIVO</b> na fileira de baixo</p>
               </div>
               <div class="unlock-ov hidden" id="focusUnlock"><button class="btn-gold">🔊 Liberar Som da Tela</button></div>
               <video id="focusVideo" class="hidden" autoplay playsinline></video>
@@ -254,7 +251,9 @@
         <!-- DOCK INFERIOR -->
         <div class="dock">
           <button class="d-btn live" id="btnShare">📺 Compartilhar Tela</button>
+          <button class="d-btn" id="btnCam">📷 Câmera</button>
           <button class="d-btn hidden" id="btnSwitch">🔄 Trocar Janela</button>
+          <button class="d-btn hidden" id="btnFlipCam">🔄 Virar Câmera</button>
           <button class="d-btn hidden" id="btnPreview">👁️ Prévia: OFF</button>
           <button class="d-btn" id="btnQual">⚙️ 1080p 60fps • H264</button>
           <button class="d-btn" id="btnFilesDock">📦 Arquivos</button>
@@ -295,7 +294,7 @@
     <div class="modal">
       <h3>⚙️ Qualidade, Codec e Otimização <button class="fb" id="btnCloseQual">✕</button></h3>
       <div class="fld">
-        <label>Resolução</label>
+        <label>Resolução (Máxima suportada pelo monitor/câmera)</label>
         <select id="selRes">
           <option value="2160">4K Ultra HD (3840x2160)</option>
           <option value="1440">2K Quad HD (2560x1440)</option>
@@ -383,12 +382,15 @@
       { name:"🔥 Vibrante", css:"brightness(1.08) contrast(1.14) saturate(1.32)" }
     ];
     const CAN_SHARE = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
+    const CAN_CAM = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
     const cleanSlug = (s) => (s || "cuzinfc").toLowerCase().trim().replace(/[^a-z0-9-_]/g, "") || "cuzinfc";
     const fmtSize = (b) => b >= 1073741824 ? (b / 1073741824).toFixed(2) + " GB" : b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : (b / 1024).toFixed(0) + " KB";
 
-    if (!CAN_SHARE) { $("btnShare").classList.add("hidden"); $("btnQual").classList.add("hidden"); }
+    if (!CAN_SHARE) $("btnShare").classList.add("hidden");
+    if (!CAN_CAM) $("btnCam").classList.add("hidden");
+    if (!CAN_SHARE && CAN_CAM) $("btnCam").classList.add("live");
 
     let myNick = localStorage.getItem("cfc_call_nick") || "";
     let myAvatar = localStorage.getItem("cfc_call_avatar") || "";
@@ -431,8 +433,9 @@
     const anchorMem = new Map(), roleMap = new Map(), bannedIds = new Set();
     let leaderId = null, roomLocked = false, roster = [], myRole = "member", lastRosterSig = "";
 
-    // Estado das transmissões
-    let localStream = null, isSharing = false, showLocalPreview = false, focusedId = null, focusStatsT = null;
+    // Estado das transmissões (tela ou câmera)
+    let localStream = null, isSharing = false, shareKind = null, camFacing = "environment";
+    let showLocalPreview = false, focusedId = null, focusStatsT = null;
     const outViewers = new Map(), watches = new Map(), pausedIds = new Set();
     const zState = { s:1, x:0, y:0, d:false, sx:0, sy:0, ox:0, oy:0, pd:0, ps:1 };
     let filterIdx = 0;
@@ -462,7 +465,7 @@
     // Arquivos P2P
     const myFiles = new Map(); let fileOffers = [], unreadFiles = 0;
 
-    /* ===== FOTO DE PERFIL (CORTE 128x128 LEVE) ===== */
+    /* ===== FOTO DE PERFIL ===== */
     function renderAvContent(el, nick, av) {
       if (av && av.startsWith("data:image/")) el.innerHTML = `<img src="${av}" alt="" />`;
       else el.textContent = (nick || "C").trim().slice(0, 1).toUpperCase() || "C";
@@ -476,22 +479,20 @@
       renderAvContent($("myAvMini"), myNick || "C", myAvatar);
       $("myNickTxt").textContent = myNick || "Nick";
     }
-    function processAvatarFile(file, onDone) {
+    function processAvatarFile(file) {
       if (!file || !file.type.startsWith("image/")) return;
       const fr = new FileReader();
       fr.onload = () => {
         const img = new Image();
         img.onload = () => {
           const s = Math.min(img.width, img.height);
-          const sx = (img.width - s) / 2, sy = (img.height - s) / 2;
           const c = document.createElement("canvas"); c.width = 128; c.height = 128;
-          c.getContext("2d").drawImage(img, sx, sy, s, s, 0, 0, 128, 128);
+          c.getContext("2d").drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 128, 128);
           let data = c.toDataURL("image/webp", 0.8);
           if (!data.startsWith("data:image/webp")) data = c.toDataURL("image/jpeg", 0.8);
           myAvatar = data;
           try { localStorage.setItem("cfc_call_avatar", myAvatar); } catch (e) {}
           refreshMyAvUI();
-          if (onDone) onDone();
         };
         img.src = fr.result;
       };
@@ -499,11 +500,13 @@
     }
 
     function setConn(txt, st) { $("connTxt").textContent = txt; $("connDot").className = "dot" + (st ? " " + st : ""); }
-    function qLabel() {
+    function baseResLabel() {
       const r = $("selRes").value;
       return (r === "2160" ? "4K" : r === "1440" ? "2K" : r + "p") + " " + $("selFps").value + "fps";
     }
-    const qualBtnLabel = () => `⚙️ ${qLabel()} • ${$("selCodec").value.toUpperCase()}`;
+    function qLabel() { return (shareKind === "camera" ? "📷 " : "") + baseResLabel(); }
+    const qualBtnLabel = () => `⚙️ ${baseResLabel()} • ${$("selCodec").value.toUpperCase()}`;
+
     function targetBitrate() {
       const v = $("selBit").value; if (v !== "auto") return parseInt(v, 10);
       const r = $("selRes").value, f = parseInt($("selFps").value, 10);
@@ -520,6 +523,21 @@
         audio: { echoCancellation:false, noiseSuppression:false, autoGainControl:false, channelCount:2, sampleRate:48000 }
       };
     }
+    async function getCameraStream(facing) {
+      const [w, h] = RES[$("selRes").value], f = parseInt($("selFps").value, 10);
+      try {
+        return await navigator.mediaDevices.getUserMedia({
+          video: { facingMode:{ ideal:facing }, width:{ ideal:w }, height:{ ideal:h }, frameRate:{ ideal:f } },
+          audio: false
+        });
+      } catch (e) {
+        try {
+          return await navigator.mediaDevices.getUserMedia({ video:{ facingMode:facing }, audio:false });
+        } catch (e2) {
+          return await navigator.mediaDevices.getUserMedia({ video:true, audio:false });
+        }
+      }
+    }
 
     async function keepAwake(on) {
       try {
@@ -528,7 +546,6 @@
       } catch (e) {}
     }
 
-    /* ===== OTIMIZAÇÃO SDP (CODEC ANTES DA CHAMADA + RAMP-UP SUAVE SEM TELA PRETA) ===== */
     function boostSdp(sdp, bps, prefCodec) {
       const maxK = Math.round(bps / 1000);
       const startK = Math.min(3500, Math.max(1200, Math.round(maxK * 0.35)));
@@ -552,13 +569,10 @@
         }
       }
 
-      // Reordena codec preferido direto na linha m=video antes do handshake (zero tela preta no NVENC)
       if (vIdx !== -1 && prefCodec && prefCodec !== "auto") {
-        const parts = lines[vIdx].split(" ");
-        const header = parts.slice(0, 3), pts = parts.slice(3);
+        const parts = lines[vIdx].split(" "), header = parts.slice(0, 3), pts = parts.slice(3);
         const primary = pts.filter((pt) => ptCodec.get(pt) === prefCodec);
         if (primary.length) {
-          const priSet = new Set(primary);
           const ordered = [];
           primary.forEach((pt) => {
             ordered.push(pt);
@@ -587,6 +601,11 @@
           } catch (e) {}
         }
       }
+    }
+
+    function findVideoSender(pc) {
+      const tr = pc.getTransceivers?.().find((t) => t.sender?.track?.kind === "video" || t.receiver?.track?.kind === "video");
+      return tr?.sender || pc.getSenders().find((s) => s.track?.kind === "video");
     }
 
     /* ===== SALA FIXA + LÍDER & CARGOS ===== */
@@ -664,8 +683,7 @@
           if (m.type === "presence") {
             if (bannedIds.has(m.peerId)) { conn.send({ type:"mod", action:"ban" }); return; }
             if (roomLocked && !anchorMem.has(m.peerId)) { conn.send({ type:"mod", action:"locked" }); return; }
-            const isNew = !anchorMem.has(m.peerId);
-            const prev = anchorMem.get(m.peerId);
+            const isNew = !anchorMem.has(m.peerId), prev = anchorMem.get(m.peerId);
             if (!roleMap.has(m.peerId)) roleMap.set(m.peerId, "member");
             const av = m.avatar !== undefined ? m.avatar : (prev ? prev.avatar : "");
             anchorMem.set(m.peerId, { peerId:m.peerId, nick:m.nick, avatar:av, sharing:!!m.sharing, quality:m.quality || "", role:roleMap.get(m.peerId), conn });
@@ -801,24 +819,80 @@
       if (!document.hidden) { renderStrip(); renderMembers(); refreshFocusStage(); }
     }
 
-    /* ===== TRANSMITIR TELA ===== */
-    async function startShare() {
+    /* ===== TRANSMITIR TELA & CÂMERA ===== */
+    function updateShareButtons() {
+      $("btnShare").textContent = (isSharing && shareKind === "screen") ? "⏹ Encerrar Tela" : "📺 Compartilhar Tela";
+      $("btnShare").classList.toggle("red", isSharing && shareKind === "screen");
+      $("btnShare").classList.toggle("live", !isSharing);
+
+      $("btnCam").textContent = (isSharing && shareKind === "camera") ? "⏹ Parar Câmera" : "📷 Câmera";
+      $("btnCam").classList.toggle("red", isSharing && shareKind === "camera");
+      $("btnCam").classList.toggle("live", !CAN_SHARE && !isSharing);
+
+      $("btnSwitch").classList.toggle("hidden", !(isSharing && shareKind === "screen"));
+      $("btnFlipCam").classList.toggle("hidden", !(isSharing && shareKind === "camera"));
+      $("btnPreview").classList.toggle("hidden", !isSharing);
+      $("btnPreview").textContent = showLocalPreview ? "👁️ Prévia: ON" : "👁️ Prévia: OFF";
+    }
+
+    async function startScreenShare() {
       if (!CAN_SHARE) return;
+      if (isSharing) stopShare();
       try {
         localStream = await navigator.mediaDevices.getDisplayMedia(captureOpts());
         const vt = localStream.getVideoTracks()[0];
         if (vt && "contentHint" in vt) vt.contentHint = $("selHint").value;
-        isSharing = true; showLocalPreview = false;
+        isSharing = true; shareKind = "screen"; showLocalPreview = false;
         setBgPriorityLock(true); keepAwake(true);
-        $("btnShare").textContent = "⏹ Encerrar Tela"; $("btnShare").classList.remove("live"); $("btnShare").classList.add("red");
-        $("btnSwitch").classList.remove("hidden"); $("btnPreview").classList.remove("hidden"); $("btnPreview").textContent = "👁️ Prévia: OFF";
+        updateShareButtons();
         pushPresence(false); renderStrip(); refreshFocusStage();
         vt.onended = stopShare;
       } catch (e) {}
     }
 
+    async function startCameraShare() {
+      if (!CAN_CAM) return;
+      if (isSharing) stopShare();
+      try {
+        localStream = await getCameraStream(camFacing);
+        const vt = localStream.getVideoTracks()[0];
+        if (vt && "contentHint" in vt) vt.contentHint = "motion";
+        isSharing = true; shareKind = "camera"; showLocalPreview = true;
+        if (!focusedId) focusedId = "local";
+        setBgPriorityLock(true); keepAwake(true);
+        updateShareButtons();
+        pushPresence(false); renderStrip(); refreshFocusStage();
+        vt.onended = stopShare;
+      } catch (e) {
+        alert("Não foi possível abrir a câmera — confere a permissão no navegador");
+      }
+    }
+
+    async function flipCamera() {
+      if (!isSharing || shareKind !== "camera") return;
+      camFacing = camFacing === "environment" ? "user" : "environment";
+      // Libera a lente atual primeiro (obrigatório em muitos celulares Android)
+      if (localStream) localStream.getTracks().forEach((t) => { t.onended = null; t.stop(); });
+      try {
+        const ns = await getCameraStream(camFacing);
+        const nvt = ns.getVideoTracks()[0];
+        if (nvt && "contentHint" in nvt) nvt.contentHint = "motion";
+        localStream = ns;
+        for (const [, v] of outViewers) {
+          const pc = v.call?.peerConnection; if (!pc) continue;
+          const vs = findVideoSender(pc);
+          if (vs && nvt) await vs.replaceTrack(nvt);
+          await tuneSender(pc);
+        }
+        nvt.onended = stopShare;
+        refreshFocusStage(); renderStrip();
+      } catch (e) {
+        stopShare();
+      }
+    }
+
     async function switchSource() {
-      if (!isSharing || !localStream) return;
+      if (!isSharing || shareKind !== "screen" || !localStream) return;
       try {
         const ns = await navigator.mediaDevices.getDisplayMedia(captureOpts());
         const nvt = ns.getVideoTracks()[0], nat = ns.getAudioTracks()[0] || null;
@@ -828,7 +902,7 @@
         for (const [, v] of outViewers) {
           const pc = v.call?.peerConnection; if (!pc) continue;
           if (!hadA && nat && v.ctrl?.open) { v.ctrl.send({ type:"renegotiate" }); continue; }
-          const vs = pc.getSenders().find((s) => s.track?.kind === "video"); if (vs && nvt) await vs.replaceTrack(nvt);
+          const vs = findVideoSender(pc); if (vs && nvt) await vs.replaceTrack(nvt);
           const as = pc.getSenders().find((s) => s.track?.kind === "audio"); if (as) await as.replaceTrack(nat);
           await tuneSender(pc);
         }
@@ -838,12 +912,11 @@
     }
 
     function stopShare() {
-      isSharing = false; showLocalPreview = false; setBgPriorityLock(false);
-      if (localStream) { localStream.getTracks().forEach((t) => t.stop()); localStream = null; }
+      isSharing = false; shareKind = null; showLocalPreview = false; setBgPriorityLock(false);
+      if (localStream) { localStream.getTracks().forEach((t) => { t.onended = null; t.stop(); }); localStream = null; }
       for (const vid of Array.from(outViewers.keys())) dropViewer(vid);
       if (focusedId === "local") focusedId = Array.from(watches.keys())[0] || null;
-      $("btnShare").textContent = "📺 Compartilhar Tela"; $("btnShare").classList.add("live"); $("btnShare").classList.remove("red");
-      $("btnSwitch").classList.add("hidden"); $("btnPreview").classList.add("hidden");
+      updateShareButtons();
       pushPresence(false); renderStrip(); refreshFocusStage();
       if (watches.size === 0) keepAwake(false);
     }
@@ -900,13 +973,8 @@
       const w = watches.get(pid); if (!w) return;
       try { w.call?.close(); } catch (e) {}
       w.call = null; w.stream = null; w.pc = null;
-      if (w.ctrl?.open) {
-        w.ctrl.send({ type:"watch-start" });
-        armWatchdog(pid);
-      } else {
-        stopWatch(pid, false);
-        startWatch(pid, focusedId === pid);
-      }
+      if (w.ctrl?.open) { w.ctrl.send({ type:"watch-start" }); armWatchdog(pid); }
+      else { stopWatch(pid, false); startWatch(pid, focusedId === pid); }
     }
 
     function startWatch(pid, focus) {
@@ -917,8 +985,7 @@
       const w = { call:null, ctrl, stream:null, pc:null, ping:"--", pT:null, wdT:null, retries:0 };
       watches.set(pid, w); if (focus) focusedId = pid;
       ctrl.on("open", () => {
-        ctrl.send({ type:"watch-start" });
-        armWatchdog(pid);
+        ctrl.send({ type:"watch-start" }); armWatchdog(pid);
         w.pT = setInterval(() => { if (ctrl.open && !document.hidden) ctrl.send({ type:"ping", ts:Date.now() }); }, 2000);
       });
       ctrl.on("data", (d) => {
@@ -945,7 +1012,7 @@
       const vid = $("focusVideo"), empty = $("focusEmpty"), top = $("focusTop"), bar = $("focusBar"), unl = $("focusUnlock");
       let st = null, label = "", isLoc = false, w = null;
 
-      if (focusedId === "local" && localStream && showLocalPreview) { st = localStream; label = `Sua Prévia (${myNick}) • ${qLabel()}`; isLoc = true; }
+      if (focusedId === "local" && localStream && showLocalPreview) { st = localStream; label = `${shareKind === "camera" ? "Sua Câmera" : "Sua Prévia"} (${myNick}) • ${qLabel()}`; isLoc = true; }
       else if (focusedId && watches.has(focusedId)) {
         w = watches.get(focusedId); st = w.stream;
         const m = roster.find((x) => x.peerId === focusedId);
@@ -956,10 +1023,10 @@
         resetBoost(); vid.srcObject = null; vid.classList.add("hidden"); top.classList.add("hidden"); bar.classList.add("hidden"); unl.classList.add("hidden"); empty.classList.remove("hidden");
         const waiting = focusedId && watches.has(focusedId);
         $("emptyMsg").innerHTML = waiting
-          ? `<b>Conectando na tela de ${esc(label.split(" • ")[0])}...</b><br>Recebendo primeiro quadro em alta qualidade`
+          ? `<b>Conectando em ${esc(label.split(" • ")[0])}...</b><br>Recebendo primeiro quadro`
           : isSharing
-            ? `<b>Transmitindo ao vivo em ${esc(qLabel())} (${outViewers.size} vendo)</b><br>Prévia desligada pra poupar CPU/GPU no jogo — clique em <b>👁️ Prévia</b> embaixo se quiser ver`
-            : `<b>Tela Principal</b><br>Clique em <b>Compartilhar Tela</b> lá embaixo ou clique em alguém <b>AO VIVO</b> na fileira de baixo`;
+            ? `<b>Transmitindo ao vivo em ${esc(qLabel())} (${outViewers.size} vendo)</b><br>Prévia desligada pra economizar CPU/GPU — clique em <b>👁️ Prévia</b> embaixo se quiser ver`
+            : `<b>Tela Principal</b><br>Clique em <b>Compartilhar Tela</b>, <b>Câmera</b> ou clique em alguém <b>AO VIVO</b> na fileira de baixo`;
         return;
       }
 
@@ -1038,7 +1105,7 @@
 
         card.onclick = () => {
           if (!m.sharing) return;
-          if (isMe) { showLocalPreview = true; $("btnPreview").textContent = "👁️ Prévia: ON"; focusedId = "local"; refreshFocusStage(); renderStrip(); }
+          if (isMe) { showLocalPreview = true; updateShareButtons(); focusedId = "local"; refreshFocusStage(); renderStrip(); }
           else startWatch(m.peerId, true);
         };
         strip.appendChild(card);
@@ -1061,7 +1128,7 @@
             g.innerHTML += `<button class="mb" data-a="set-role" data-r="${m.role === "vip" ? "member" : "vip"}">${m.role === "vip" ? "Tirar VIP" : "Dar VIP"}</button>`;
             g.innerHTML += `<button class="mb" data-a="set-role" data-r="leader">Passar Líder</button>`;
           }
-          if (m.sharing) g.innerHTML += `<button class="mb" data-a="stop-share">Derrubar Tela</button>`;
+          if (m.sharing) g.innerHTML += `<button class="mb" data-a="stop-share">Derrubar</button>`;
           g.innerHTML += `<button class="mb red" data-a="kick">Expulsar</button><button class="mb red" data-a="ban">Banir</button>`;
           g.querySelectorAll("button").forEach((b) => { b.onclick = () => sendModReq(m.peerId, b.dataset.a, b.dataset.r); });
           card.appendChild(g);
@@ -1220,7 +1287,6 @@
       const o = btn.innerHTML; btn.textContent = "✓ Copiado"; setTimeout(() => (btn.innerHTML = o), 1500);
     }
 
-    // Eventos Foto de Perfil (Lobby e Modal)
     $("lAvBtn").onclick = () => $("lAvInput").click();
     $("lAvInput").onchange = (e) => { processAvatarFile(e.target.files[0]); e.target.value = ""; };
     $("lAvRem").onclick = () => { myAvatar = ""; localStorage.removeItem("cfc_call_avatar"); refreshMyAvUI(); };
@@ -1246,11 +1312,12 @@
     $("btnCopyLobby").onclick = () => copyLink($("btnCopyLobby"));
     $("btnCopyTop").onclick = () => copyLink($("btnCopyTop"));
     $("btnLeave").onclick = leaveRoom;
-    $("btnShare").onclick = () => isSharing ? stopShare() : startShare();
+    $("btnShare").onclick = () => (isSharing && shareKind === "screen") ? stopShare() : startScreenShare();
+    $("btnCam").onclick = () => (isSharing && shareKind === "camera") ? stopShare() : startCameraShare();
     $("btnSwitch").onclick = switchSource;
+    $("btnFlipCam").onclick = flipCamera;
     $("btnPreview").onclick = () => {
-      showLocalPreview = !showLocalPreview;
-      $("btnPreview").textContent = showLocalPreview ? "👁️ Prévia: ON" : "👁️ Prévia: OFF";
+      showLocalPreview = !showLocalPreview; updateShareButtons();
       if (showLocalPreview && !focusedId) focusedId = "local";
       if (!showLocalPreview && focusedId === "local") focusedId = Array.from(watches.keys())[0] || null;
       refreshFocusStage(); renderStrip();
@@ -1260,8 +1327,7 @@
     $("btnCloseQual").onclick = () => $("qualModal").classList.add("hidden");
     $("btnCancelQual").onclick = () => $("qualModal").classList.add("hidden");
     $("btnApplyQual").onclick = async () => {
-      const oldCodec = $("btnQual").dataset.codec || "h264";
-      const newCodec = $("selCodec").value;
+      const oldCodec = $("btnQual").dataset.codec || "h264", newCodec = $("selCodec").value;
       $("btnQual").dataset.codec = newCodec;
       $("btnQual").textContent = qualBtnLabel(); $("qualModal").classList.add("hidden");
       if (isSharing && localStream) {
@@ -1269,7 +1335,7 @@
         const vt = localStream.getVideoTracks()[0];
         if (vt) {
           if ("contentHint" in vt) vt.contentHint = $("selHint").value;
-          try { await vt.applyConstraints({ width:{ ideal:w, max:w }, height:{ ideal:h, max:h }, frameRate:{ ideal:f, max:f } }); } catch (e) {}
+          try { await vt.applyConstraints({ width:{ ideal:w }, height:{ ideal:h }, frameRate:{ ideal:f } }); } catch (e) {}
         }
         for (const v of outViewers.values()) {
           if (oldCodec !== newCodec && v.ctrl?.open) v.ctrl.send({ type:"renegotiate" });
@@ -1308,7 +1374,7 @@
     $("fPip").onclick = async () => { const v = $("focusVideo"); try { if (document.pictureInPictureElement === v) await document.exitPictureInPicture(); else await v.requestPictureInPicture(); } catch (e) {} };
     $("fFull").onclick = () => { const b = $("focusBox"); if (document.fullscreenElement === b) document.exitFullscreen(); else b.requestFullscreen().catch(() => {}); };
     $("fStop").onclick = () => {
-      if (focusedId === "local") { showLocalPreview = false; $("btnPreview").textContent = "👁️ Prévia: OFF"; focusedId = Array.from(watches.keys())[0] || null; refreshFocusStage(); renderStrip(); }
+      if (focusedId === "local") { showLocalPreview = false; updateShareButtons(); focusedId = Array.from(watches.keys())[0] || null; refreshFocusStage(); renderStrip(); }
       else if (focusedId) { pausedIds.add(focusedId); stopWatch(focusedId, true); }
     };
 
