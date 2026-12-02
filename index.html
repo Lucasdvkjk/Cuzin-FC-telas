@@ -658,7 +658,7 @@
     function captureOpts() {
       const [w, h] = RES[$("selRes").value], f = parseInt($("selFps").value, 10);
       return {
-        video: { width:{ ideal:w, max:w }, height:{ ideal:h, max:h }, frameRate:{ ideal:f, max:f } },
+        video: { width:{ ideal:w, max:w }, height:{ ideal:h, max:h }, frameRate:{ ideal:f, max:f }, resizeMode:"none" },
         audio: { echoCancellation:false, noiseSuppression:false, autoGainControl:false, channelCount:2, sampleRate:48000 }
       };
     }
@@ -680,7 +680,7 @@
     }
 
     function boostSdp(sdp, bps, prefCodec) {
-      const maxK = Math.round(bps / 1000), isHigh = bps >= 10000000, minK = isHigh ? 4000 : 800, startK = isHigh ? Math.min(8000, Math.round(maxK * 0.55)) : Math.min(2500, Math.round(maxK * 0.5));
+      const maxK = Math.round(bps / 1000), isHigh = bps >= 10000000, minK = isHigh ? 2500 : 800, startK = isHigh ? Math.min(8000, Math.round(maxK * 0.55)) : Math.min(2500, Math.round(maxK * 0.5));
       let out = sdp.replace(/a=fmtp:111 (.*)\r\n/g, (m, p) => p.includes("stereo=1") ? m : `a=fmtp:111 ${p};stereo=1;sprop-stereo=1;maxaveragebitrate=192000;useinbandfec=1\r\n`);
       const lines = out.split("\r\n");
       let vIdx = -1, inV = false;
@@ -715,7 +715,7 @@
 
     async function tuneSender(pc) {
       if (!pc) return;
-      const bps = targetBitrate(), fps = parseInt($("selFps").value, 10), hint = $("selHint").value;
+      const rawBps = targetBitrate(), nV = Math.max(1, outViewers.size), bps = ($("selBit").value === "high" && nV > 1) ? Math.max(7000000, Math.round(rawBps / Math.sqrt(nV))) : rawBps, fps = parseInt($("selFps").value, 10), hint = $("selHint").value;
       for (const s of pc.getSenders()) {
         if (s.track?.kind === "video") {
           try {
@@ -723,7 +723,7 @@
             if (!p.encodings?.length) p.encodings = [{}];
             p.encodings[0].maxBitrate = bps; p.encodings[0].maxFramerate = fps; p.encodings[0].scaleResolutionDownBy = 1;
             p.encodings[0].priority = "high"; p.encodings[0].networkPriority = "high";
-            p.degradationPreference = (bps >= 10000000 || hint === "detail") ? "maintain-resolution" : "maintain-framerate";
+            p.degradationPreference = hint === "detail" ? "maintain-resolution" : "maintain-framerate";
             await s.setParameters(p);
           } catch (e) {}
         }
@@ -776,7 +776,7 @@
         w.call = call; call.answer();
         call.on("stream", (st) => {
           w.stream = st; w.pc = call.peerConnection;
-          if (w.pc) w.pc.getReceivers().forEach((r) => { if ("playoutDelayHint" in r) r.playoutDelayHint = 0; if ("jitterBufferTarget" in r) r.jitterBufferTarget = 0; });
+          if (w.pc) w.pc.getReceivers().forEach((r) => { if ("playoutDelayHint" in r) r.playoutDelayHint = 0.08; if ("jitterBufferTarget" in r) r.jitterBufferTarget = 80; });
           if (!focusedId) focusedId = call.peer;
           armWatchdog(call.peer);
           refreshFocusStage(); renderStrip(); keepAwake(true);
@@ -1047,7 +1047,7 @@
     function sendScreenTo(ctrl) {
       if (!isSharing || !localStream || !nodePeer) return;
       dropViewer(ctrl.peer);
-      const bps = targetBitrate(), pref = $("selCodec").value;
+      const rawBps = targetBitrate(), nV = Math.max(1, outViewers.size + 1), bps = ($("selBit").value === "high" && nV > 1) ? Math.max(7000000, Math.round(rawBps / Math.sqrt(nV))) : rawBps, pref = $("selCodec").value;
       const call = nodePeer.call(ctrl.peer, localStream, { sdpTransform:(s) => boostSdp(s, bps, pref) });
       outViewers.set(ctrl.peer, { call, ctrl });
       if (call?.peerConnection) {
@@ -1055,7 +1055,7 @@
         pc.addEventListener("iceconnectionstatechange", () => {
           if (pc.iceConnectionState === "connected" || pc.iceConnectionState === "completed") tuneSender(pc);
         });
-        setTimeout(() => tuneSender(pc), 700);
+        setTimeout(() => { outViewers.forEach((v) => { if (v.call?.peerConnection) tuneSender(v.call.peerConnection); }); }, 700);
       }
       call.on("close", () => {
         const cur = outViewers.get(ctrl.peer);
