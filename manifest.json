@@ -1,0 +1,18 @@
+{
+  "name": "Cuzin F.C. Return",
+  "short_name": "Cuzin FC",
+  "description": "Call de Telas P2P do Cuzin FC",
+  "start_url": "/Cuzin-FC-telas/",
+  "scope": "/Cuzin-FC-telas/",
+  "display": "standalone",
+  "background_color": "#0b0c0e",
+  "theme_color": "#0b0c0e",
+  "icons": [
+    {
+      "src": "logo.png",
+      "sizes": "192x192 512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

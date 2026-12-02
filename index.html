@@ -4,7 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Cuzin F.C. Return — Call de Telas</title>
+  <meta name="theme-color" content="#0b0c0e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Cuzin FC" />
   <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="apple-touch-icon" href="logo.png" />
+  <link rel="manifest" href="manifest.json" />
   <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     :root {
@@ -100,6 +106,7 @@
     .dock { padding:8px 14px 11px; display:flex; justify-content:center; align-items:center; gap:8px; flex-wrap:wrap; flex-shrink:0; }
     .d-btn { height:40px; padding:0 14px; border-radius:20px; background:var(--card); border:1px solid var(--bd); color:var(--head); font-size:.82rem; font-weight:700; display:inline-flex; align-items:center; gap:6px; }
     .d-btn:hover { background:#2a2d35; border-color:rgba(245,197,66,.45); }
+    .d-btn.on { background:rgba(245,197,66,.18); color:var(--gold); border-color:rgba(245,197,66,.65); }
     .d-btn.live { background:linear-gradient(180deg,#f8d467,var(--gold),var(--gold2)); color:#1a0f05; border-color:transparent; }
     .d-btn.red { background:var(--red); color:#fff; border-color:transparent; }
 
@@ -189,6 +196,7 @@
         <div class="fld"><label>Sala Fixa</label><input id="lRoom" maxlength="26" value="cuzinfc" placeholder="Nome da sala fixa" /></div>
         <button class="btn-gold" id="btnEnter">Entrar na Call de Telas</button>
         <button class="btn-dark" id="btnCopyLobby">Copiar Link Fixo (Celular / Web)</button>
+        <button class="btn-dark hidden" id="btnInstallPwa">📲 Instalar App no Celular</button>
       </div>
     </div>
   </div>
@@ -266,6 +274,7 @@
           <button class="d-btn hidden" id="btnSwitch">🔄 Trocar Janela</button>
           <button class="d-btn hidden" id="btnFlipCam">🔄 Virar Câmera</button>
           <button class="d-btn hidden" id="btnPreview">👁️ Prévia: OFF</button>
+          <button class="d-btn" id="btnBitMode" title="Alterna entre Bitrate Normal (leve) e Bitrate Alto (mais nitidez)">📶 Bitrate: Normal</button>
           <button class="d-btn" id="btnQual">⚙️ 1080p 60fps • H264</button>
           <button class="d-btn" id="btnFilesDock">📦 Arquivos</button>
           <button class="d-btn red" id="btnLeave">🚪 Sair</button>
@@ -351,7 +360,9 @@
       <div class="fld">
         <label>Bitrate Máximo</label>
         <select id="selBit">
-          <option value="auto" selected>Automático (Recomendado)</option>
+          <option value="normal" selected>Normal — 3,5 Mbps (Leve pra PC e Net)</option>
+          <option value="high">Alto — 14 Mbps (Máxima Nitidez)</option>
+          <option value="auto">Automático</option>
           <option value="30000000">30 Mbps (4K Extremo)</option>
           <option value="20000000">20 Mbps (2K / 4K Alto)</option>
           <option value="12000000">12 Mbps (1080p Máximo)</option>
@@ -579,11 +590,11 @@
       const r = $("selRes").value;
       return (r === "2160" ? "4K" : r === "1440" ? "2K" : r + "p") + " " + $("selFps").value + "fps";
     }
-    function qLabel() { return (shareKind === "camera" ? "📷 " : "") + baseResLabel(); }
+    function qLabel() { return (shareKind === "camera" ? "📷 " : "") + baseResLabel() + (targetBitrate() >= 10000000 ? " • Alto" : ""); }
     const qualBtnLabel = () => `⚙️ ${baseResLabel()} • ${$("selCodec").value.toUpperCase()}`;
 
     function targetBitrate() {
-      const v = $("selBit").value; if (v !== "auto") return parseInt(v, 10);
+      const v = $("selBit").value; if (v === "normal") return 3500000; if (v === "high") return 14000000; if (v !== "auto") return parseInt(v, 10);
       const r = $("selRes").value, f = parseInt($("selFps").value, 10);
       if (r === "2160") return f >= 60 ? 24000000 : 14000000;
       if (r === "1440") return f >= 60 ? 16000000 : 10000000;
@@ -616,7 +627,7 @@
     }
 
     function boostSdp(sdp, bps, prefCodec) {
-      const maxK = Math.round(bps / 1000), startK = Math.min(3500, Math.max(1200, Math.round(maxK * 0.35)));
+      const maxK = Math.round(bps / 1000), isHigh = bps >= 10000000, minK = isHigh ? 4000 : 800, startK = isHigh ? Math.min(8000, Math.round(maxK * 0.55)) : Math.min(2500, Math.round(maxK * 0.5));
       let out = sdp.replace(/a=fmtp:111 (.*)\r\n/g, (m, p) => p.includes("stereo=1") ? m : `a=fmtp:111 ${p};stereo=1;sprop-stereo=1;maxaveragebitrate=192000;useinbandfec=1\r\n`);
       const lines = out.split("\r\n");
       let vIdx = -1, inV = false;
@@ -632,7 +643,7 @@
         const fm = l.match(/^a=fmtp:(\d+)\s+.*apt=(\d+)/);
         if (fm) rtxMap.set(fm[1], fm[2]);
         if (l.startsWith("a=fmtp:") && !l.includes("apt=") && !l.includes("x-google-max-bitrate")) {
-          lines[i] = `${l};x-google-start-bitrate=${startK};x-google-max-bitrate=${maxK}`;
+          lines[i] = `${l};x-google-min-bitrate=${minK};x-google-start-bitrate=${startK};x-google-max-bitrate=${maxK}`;
         }
       }
       if (vIdx !== -1 && prefCodec && prefCodec !== "auto") {
@@ -659,7 +670,7 @@
             if (!p.encodings?.length) p.encodings = [{}];
             p.encodings[0].maxBitrate = bps; p.encodings[0].maxFramerate = fps; p.encodings[0].scaleResolutionDownBy = 1;
             p.encodings[0].priority = "high"; p.encodings[0].networkPriority = "high";
-            p.degradationPreference = hint === "detail" ? "maintain-resolution" : "maintain-framerate";
+            p.degradationPreference = (bps >= 10000000 || hint === "detail") ? "maintain-resolution" : "maintain-framerate";
             await s.setParameters(p);
           } catch (e) {}
         }
@@ -1457,6 +1468,54 @@
       refreshMyAvUI();
       const h = window.location.hash;
       if (h.startsWith("#sala=")) $("lRoom").value = cleanSlug(h.replace("#sala=", ""));
+
+      const syncBitUI = () => {
+        const bps = targetBitrate();
+        const hi = bps >= 10000000;
+        $("btnBitMode").textContent = hi ? "⚡ Bitrate: Alto" : "📶 Bitrate: Normal";
+        $("btnBitMode").classList.toggle("on", hi);
+      };
+      const savedBit = localStorage.getItem("cfc_bit_mode");
+      if (savedBit === "normal" || savedBit === "high") $("selBit").value = savedBit;
+      syncBitUI();
+
+      $("btnBitMode").onclick = async () => {
+        const next = $("btnBitMode").classList.contains("on") ? "normal" : "high";
+        localStorage.setItem("cfc_bit_mode", next);
+        $("selBit").value = next;
+        syncBitUI();
+        if (isSharing && localStream) {
+          for (const v of outViewers.values()) {
+            if (v.ctrl?.open) v.ctrl.send({ type: "renegotiate" });
+            else if (v.call?.peerConnection) await tuneSender(v.call.peerConnection);
+          }
+          pushPresence(false);
+          refreshFocusStage();
+        }
+      };
+
+      $("btnApplyQual").addEventListener("click", () => {
+        const v = $("selBit").value;
+        if (v === "normal" || v === "high") localStorage.setItem("cfc_bit_mode", v);
+        syncBitUI();
+      });
+
+      let pwaPrompt = null;
+      window.addEventListener("beforeinstallprompt", (ev) => {
+        ev.preventDefault();
+        pwaPrompt = ev;
+        if (!IS_APP) $("btnInstallPwa").classList.remove("hidden");
+      });
+      $("btnInstallPwa").onclick = async () => {
+        if (!pwaPrompt) return;
+        pwaPrompt.prompt();
+        await pwaPrompt.userChoice;
+        pwaPrompt = null;
+        $("btnInstallPwa").classList.add("hidden");
+      };
+      if (!IS_APP && "serviceWorker" in navigator && location.protocol.startsWith("http")) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
     });
     window.addEventListener("beforeunload", () => {
       try { anchorPeer?.destroy(); } catch (e) {}
