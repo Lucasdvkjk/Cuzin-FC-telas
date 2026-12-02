@@ -11,7 +11,12 @@
   <link rel="icon" type="image/png" href="logo.png" />
   <link rel="apple-touch-icon" href="logo.png" />
   <link rel="manifest" href="manifest.json" />
-  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js">
+    $("btnCredits").onclick = () => $("credModal").classList.remove("hidden");
+    $("btnCloseCred").onclick = () => $("credModal").classList.add("hidden");
+    $("credModal").onclick = (e) => { if (e.target === $("credModal")) $("credModal").classList.add("hidden"); };
+    window.addEventListener("keydown", (e) => { if (e.key === "Escape") $("credModal").classList.add("hidden"); });
+  </script>
   <style>
     :root {
       --bg:#0b0c0e; --surf:#16171b; --card:#1e2025; --inp:#26282f; --bd:#2f323b;
@@ -170,12 +175,28 @@
       .d-btn { height:36px; padding:0 10px; font-size:.76rem; }
       .hide-mob { display:none !important; }
     }
+  
+    /* BOTAO DE CREDITOS SUPER ESCONDIDO */
+    .cred-trigger { position:fixed; bottom:8px; right:10px; z-index:55; background:transparent; color:#949ba4; font-size:.64rem; letter-spacing:.08em; text-transform:lowercase; opacity:.055; padding:6px 8px; border-radius:6px; transition:opacity .25s ease; }
+    .cred-trigger:hover { opacity:.35; color:var(--gold); }
+    .cred-head { text-align:center; display:flex; flex-direction:column; align-items:center; gap:8px; padding-bottom:4px; }
+    .cred-head img { width:58px; height:58px; border-radius:14px; border:1.5px solid var(--gold); box-shadow:0 0 18px rgba(245,197,66,.22); }
+    .cred-head h3 { justify-content:center; font-size:1.05rem; letter-spacing:.04em; text-transform:uppercase; }
+    .cred-sub { font-size:.72rem; color:var(--mut); margin-top:-4px; letter-spacing:.06em; text-transform:uppercase; }
+    .cred-list { display:flex; flex-direction:column; gap:8px; }
+    .cred-card { display:flex; align-items:center; gap:11px; background:#0f1013; border:1px solid var(--bd); border-radius:12px; padding:10px 12px; transition:.15s; }
+    .cred-card:hover { border-color:var(--bdg); background:#14151a; }
+    .cred-ico { width:38px; height:38px; border-radius:10px; background:linear-gradient(135deg,var(--crim),#23080b); border:1.5px solid var(--bdg); display:flex; align-items:center; justify-content:center; font-size:1.1rem; flex-shrink:0; }
+    .cred-info { display:flex; flex-direction:column; gap:2px; min-width:0; }
+    .cred-name { font-size:.88rem; font-weight:800; color:var(--head); }
+    .cred-role { font-size:.74rem; color:var(--gold); font-weight:600; }
   </style>
 </head>
 <body>
 
   <!-- TELA INICIAL -->
   <div id="lobby">
+    <button class="cred-trigger" id="btnCredits" type="button" title="Créditos">créditos</button>
     <div class="l-card">
       <div class="l-logo">
         <img src="logo.png" alt="Cuzin F.C." onerror="this.style.display='none';this.parentNode.innerHTML='<b style=color:#F5C542;font-size:1.6rem>CFC</b>'" />
@@ -380,6 +401,43 @@
       <div class="m-acts">
         <button class="btn-dark" id="btnCancelQual">Fechar</button>
         <button class="btn-gold" id="btnApplyQual">Aplicar Agora</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CREDITOS -->
+  <div class="modal-bg hidden" id="credModal">
+    <div class="modal" style="max-width:390px">
+      <div class="cred-head">
+        <img src="logo.png" alt="Cuzin F.C." onerror="this.style.display='none'" />
+        <h3>Cuzin F.C. Return</h3>
+        <div class="cred-sub">Créditos do Projeto</div>
+      </div>
+      <div class="cred-list">
+        <div class="cred-card">
+          <div class="cred-ico">👑</div>
+          <div class="cred-info">
+            <span class="cred-name">Lucas</span>
+            <span class="cred-role">Criador</span>
+          </div>
+        </div>
+        <div class="cred-card">
+          <div class="cred-ico">🛡️</div>
+          <div class="cred-info">
+            <span class="cred-name">Pedro</span>
+            <span class="cred-role">Co-Criador</span>
+          </div>
+        </div>
+        <div class="cred-card">
+          <div class="cred-ico">⚡</div>
+          <div class="cred-info">
+            <span class="cred-name">Gemini</span>
+            <span class="cred-role">Linguagem e ajudante principal / vibecoder</span>
+          </div>
+        </div>
+      </div>
+      <div class="m-acts" style="justify-content:center;margin-top:6px">
+        <button class="btn-gold" id="btnCloseCred" type="button" style="width:100%">Fechar</button>
       </div>
     </div>
   </div>
