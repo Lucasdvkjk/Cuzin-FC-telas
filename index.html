@@ -11,12 +11,7 @@
   <link rel="icon" type="image/png" href="logo.png" />
   <link rel="apple-touch-icon" href="logo.png" />
   <link rel="manifest" href="manifest.json" />
-  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js">
-    $("btnCredits").onclick = () => $("credModal").classList.remove("hidden");
-    $("btnCloseCred").onclick = () => $("credModal").classList.add("hidden");
-    $("credModal").onclick = (e) => { if (e.target === $("credModal")) $("credModal").classList.add("hidden"); };
-    window.addEventListener("keydown", (e) => { if (e.key === "Escape") $("credModal").classList.add("hidden"); });
-  </script>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     :root {
       --bg:#0b0c0e; --surf:#16171b; --card:#1e2025; --inp:#26282f; --bd:#2f323b;
@@ -1579,6 +1574,18 @@
       try { anchorPeer?.destroy(); } catch (e) {}
       try { nodePeer?.destroy(); } catch (e) {}
     });
+  
+    /* CREDITOS-JS-START */
+    const btnCred = document.getElementById("btnCredits");
+    const credModal = document.getElementById("credModal");
+    const btnCloseCred = document.getElementById("btnCloseCred");
+    if (btnCred && credModal) {
+      btnCred.onclick = () => credModal.classList.remove("hidden");
+      if (btnCloseCred) btnCloseCred.onclick = () => credModal.classList.add("hidden");
+      credModal.onclick = (e) => { if (e.target === credModal) credModal.classList.add("hidden"); };
+      window.addEventListener("keydown", (e) => { if (e.key === "Escape") credModal.classList.add("hidden"); });
+    }
+    /* CREDITOS-JS-END */
   </script>
 </body>
 </html>
