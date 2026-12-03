@@ -12,6 +12,157 @@
   <link rel="apple-touch-icon" href="logo.png" />
   <link rel="manifest" href="manifest.json" />
   <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script id="cuzin-watchdog">
+    (function () {
+      if (typeof window.Peer !== "function") return;
+      const OrigPeer = window.Peer;
+
+      function copyVideoParams(oldPc, newPc) {
+        try {
+          const oldSender = oldPc && oldPc.getSenders ? oldPc.getSenders().find((s) => s.track && s.track.kind === "video") : null;
+          if (!oldSender) return;
+          const oldP = oldSender.getParameters();
+          setTimeout(() => {
+            try {
+              const newSender = newPc && newPc.getSenders ? newPc.getSenders().find((s) => s.track && s.track.kind === "video") : null;
+              if (!newSender) return;
+              const p = newSender.getParameters();
+              if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+              if (oldP.encodings && oldP.encodings[0]) {
+                if (oldP.encodings[0].maxBitrate) p.encodings[0].maxBitrate = oldP.encodings[0].maxBitrate;
+                if (oldP.encodings[0].maxFramerate) p.encodings[0].maxFramerate = oldP.encodings[0].maxFramerate;
+              }
+              if (oldP.degradationPreference) p.degradationPreference = oldP.degradationPreference;
+              newSender.setParameters(p).catch(() => {});
+            } catch (e) {}
+          }, 1200);
+        } catch (e) {}
+      }
+
+      window.Peer = function (...args) {
+        const peer = new OrigPeer(...args);
+        let reconTimer = null;
+        let reconDelay = 2000;
+
+        function scheduleReconnect() {
+          if (peer.destroyed || !peer.disconnected || reconTimer) return;
+          reconTimer = setTimeout(() => {
+            reconTimer = null;
+            if (peer.destroyed || !peer.disconnected) return;
+            try {
+              console.log("[CuzinWatchdog] Reconectando sinalizacao PeerJS...");
+              peer.reconnect();
+            } catch (e) {}
+            reconDelay = Math.min(reconDelay * 1.5, 15000);
+          }, reconDelay);
+        }
+
+        peer.on("open", () => { reconDelay = 2000; });
+        peer.on("disconnected", () => { scheduleReconnect(); });
+        peer.on("error", (err) => {
+          const t = err && err.type ? err.type : "";
+          if (["network", "server-error", "socket-error", "socket-closed", "disconnected"].includes(t)) {
+            scheduleReconnect();
+          }
+        });
+
+        const keepAlive = setInterval(() => {
+          if (peer.destroyed) { clearInterval(keepAlive); return; }
+          if (peer.disconnected) scheduleReconnect();
+        }, 20000);
+
+        const origCall = peer.call.bind(peer);
+        peer.call = function (remoteId, stream, options) {
+          const call = origCall(remoteId, stream, options);
+          watchOutgoingCall(call, remoteId, stream, options, 0);
+          return call;
+        };
+
+        function watchOutgoingCall(call, remoteId, stream, options, tries) {
+          if (!call || !stream) return;
+          const origClose = call.close.bind(call);
+          call.close = function () {
+            call.__manualClose = true;
+            return origClose();
+          };
+
+          const vt = stream.getVideoTracks()[0];
+          if (vt) {
+            vt.addEventListener("ended", () => {
+              call.__manualClose = true;
+              try { origClose(); } catch (e) {}
+            }, { once: true });
+          }
+
+          let discTimer = null;
+          let recovered = false;
+
+          function tryRecover() {
+            if (recovered || call.__manualClose || peer.destroyed || tries >= 3) return;
+            const live = stream.active && stream.getVideoTracks().some((t) => t.readyState === "live");
+            if (!live) return;
+            recovered = true;
+            const oldPc = call.peerConnection;
+            console.log("[CuzinWatchdog] Conexao caiu para", remoteId, "- reconectando sozinho...");
+            if (peer.disconnected) scheduleReconnect();
+            try { origClose(); } catch (e) {}
+            setTimeout(() => {
+              if (peer.destroyed || !stream.active) return;
+              if (peer.disconnected) { try { peer.reconnect(); } catch (e) {} }
+              try {
+                const newCall = origCall(remoteId, stream, options);
+                if (newCall && newCall.peerConnection) copyVideoParams(oldPc, newCall.peerConnection);
+                watchOutgoingCall(newCall, remoteId, stream, options, tries + 1);
+              } catch (e) {}
+            }, 2000);
+          }
+
+          function attachPc(pc) {
+            if (!pc || pc.__watched) return;
+            pc.__watched = true;
+            const onState = () => {
+              const st = pc.iceConnectionState || pc.connectionState;
+              if (st === "connected" || st === "completed") {
+                if (discTimer) { clearTimeout(discTimer); discTimer = null; }
+              } else if (st === "disconnected") {
+                if (!discTimer) {
+                  discTimer = setTimeout(() => {
+                    discTimer = null;
+                    const cur = pc.iceConnectionState || pc.connectionState;
+                    if (cur === "disconnected" || cur === "failed") tryRecover();
+                  }, 8000);
+                }
+              } else if (st === "failed") {
+                if (discTimer) { clearTimeout(discTimer); discTimer = null; }
+                tryRecover();
+              }
+            };
+            pc.addEventListener("iceconnectionstatechange", onState);
+            pc.addEventListener("connectionstatechange", onState);
+          }
+
+          if (call.peerConnection) {
+            attachPc(call.peerConnection);
+          } else {
+            let checks = 0;
+            const waitPc = setInterval(() => {
+              checks++;
+              if (call.peerConnection) {
+                clearInterval(waitPc);
+                attachPc(call.peerConnection);
+              } else if (checks > 20 || call.__manualClose) {
+                clearInterval(waitPc);
+              }
+            }, 500);
+          }
+        }
+
+        return peer;
+      };
+      window.Peer.prototype = OrigPeer.prototype;
+      Object.setPrototypeOf(window.Peer, OrigPeer);
+    })();
+  </script>
   <style>
     :root {
       --bg:#0b0c0e; --surf:#16171b; --card:#1e2025; --inp:#26282f; --bd:#2f323b;
